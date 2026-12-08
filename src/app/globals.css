@@ -619,6 +619,7 @@ svg.i {
   gap: 12px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
+  scroll-padding-inline: 16px;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
   margin: 0 -16px;
@@ -1321,9 +1322,14 @@ svg.i {
   }
   .desktop-enabled .home > .col-side {
     grid-column: 1 / -1;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
     align-items: start;
+  }
+  .desktop-enabled .home > .col-side .col-side-widgets {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: stretch;
   }
   .desktop-enabled .two-col {
     display: grid;

@@ -228,9 +228,9 @@ export function CrowdWaveCard({
       </div>
 
       {/* Live Pool Breakdown + Quiet CTA */}
-      <div className="mt-3 flex items-center justify-between gap-2">
-        <div className="text-[11px] text-white/90 mono truncate">
-          {breakdown.low} Lengang · {breakdown.medium} Kondusif · {breakdown.high} Ramai
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="text-[11px] text-white/90 mono">
+          {breakdown.low} Sepi · {breakdown.medium} Sedang · {breakdown.high} Ramai
         </div>
 
         {breakdown.quietSpot ? (
