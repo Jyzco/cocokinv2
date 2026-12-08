@@ -9,6 +9,7 @@ import { VisitPlanSheet } from "@/components/place/VisitPlanSheet";
 import { DragScroll } from "@/components/ui/DragScroll";
 import { Icon } from "@/components/ui/Icons";
 import { SmartImage } from "@/components/ui/SmartImage";
+import { TimeWheelPicker } from "@/components/ui/TimeWheelPicker";
 import { CAT_VISUAL, CROWD_BENTO, getPlaceClayIcon } from "@/lib/bento-theme";
 import { ATMOSPHERES, CROWD_META, FACILITIES, labelOf } from "@/lib/constants";
 import { evaluatePlace } from "@/lib/matching";
@@ -16,11 +17,12 @@ import type { CrowdLevel } from "@/lib/types";
 import { useWeather } from "@/lib/use-weather";
 import {
   calculateNavigationRoute,
+  clampTimeToOpenHours,
   cn,
-  estimateCrowdSlots,
   formatDistance,
   formatPriceRange,
   formatRupiah,
+  getDefaultVisitTime,
   isOpenNow,
   openStreetMapEmbedUrl,
   relativeDayLabel,
@@ -71,18 +73,13 @@ export default function PlaceDetailPage() {
   }, []);
 
   const [selectedDate, setSelectedDate] = useState(() => toDateKey(new Date()));
-  const [selectedSlot, setSelectedSlot] = useState("14:00");
+  const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const [guests, setGuests] = useState(2);
   const [quickNotes, setQuickNotes] = useState("");
 
   const evaluation = useMemo(
     () => (place ? evaluatePlace(place, prefs, userLocation) : null),
     [place, prefs, userLocation]
-  );
-
-  const crowdForecasts = useMemo(
-    () => (place ? estimateCrowdSlots(place) : []),
-    [place]
   );
 
   const nextPlan = useMemo(() => {
@@ -118,6 +115,10 @@ export default function PlaceDetailPage() {
   }
 
   const { result: match, excludedReason } = evaluation;
+  const effectiveSlot = clampTimeToOpenHours(
+    selectedSlot ?? getDefaultVisitTime(place.openHours),
+    place.openHours
+  );
   const navRoute = calculateNavigationRoute(userLocation, place.coords, place.name);
   const vis = CAT_VISUAL[place.category];
   const crowdBento = CROWD_BENTO[place.crowdLevel];
@@ -157,14 +158,14 @@ export default function PlaceDetailPage() {
     addPlan({
       placeId: place.id,
       date: selectedDate,
-      time: selectedSlot,
+      time: effectiveSlot,
       guests,
       status: "scheduled",
       notes: quickNotes.trim(),
     });
     setQuickNotes("");
     toast(
-      `Rencana disimpan: ${relativeDayLabel(selectedDate)} ${selectedSlot} (${guests} org) ✓`,
+      `Rencana disimpan: ${relativeDayLabel(selectedDate)} ${effectiveSlot} (${guests} org) ✓`,
       "success"
     );
   };
@@ -229,28 +230,16 @@ export default function PlaceDetailPage() {
 
       <div>
         <div className="row mb-2">
-          <span className="micro text-[#9A9AA2]">Pilih jam</span>
-          <span className="text-[11px] text-[#9A9AA2]">Estimasi keramaian</span>
+          <span className="micro text-[#9A9AA2]">Pilih jam &amp; menit</span>
+          <span className="text-[11px] text-[#9A9AA2]">Sesuai jam operasional</span>
         </div>
 
-        <div className="grid grid-cols-4 gap-2">
-          {crowdForecasts.map((slot) => {
-            const active = selectedSlot === slot.time;
-            return (
-              <button
-                key={slot.time}
-                type="button"
-                onClick={() => setSelectedSlot(slot.time)}
-                className={cn("tm p flex flex-col items-center !py-2.5", active && "on")}
-              >
-                <span>{slot.time}</span>
-                <span className="text-[9.5px] font-sans font-semibold opacity-80 mt-0.5">
-                  {slot.label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <TimeWheelPicker
+          place={place}
+          value={effectiveSlot}
+          onChange={setSelectedSlot}
+          selectedDate={selectedDate}
+        />
       </div>
 
       <div className="row">
@@ -297,7 +286,7 @@ export default function PlaceDetailPage() {
         </a>
         <button type="button" onClick={handleQuickSavePlan} className="btn pri p">
           <Icon name="cal" />
-          <span>Simpan ({selectedSlot})</span>
+          <span>Simpan ({effectiveSlot})</span>
         </button>
       </div>
     </section>
@@ -718,7 +707,7 @@ export default function PlaceDetailPage() {
             className="btn pri p !h-12"
           >
             <Icon name="cal" size={16} />
-            <span>Simpan ({selectedSlot})</span>
+            <span>Simpan ({effectiveSlot})</span>
           </button>
         </div>
       </div>

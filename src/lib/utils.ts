@@ -3,6 +3,7 @@ import { twMerge } from "tailwind-merge";
 import type {
   BudgetLevel,
   Coordinates,
+  CrowdLevel,
   CrowdSlotForecast,
   NavigationRoute,
   OpenHours,
@@ -70,7 +71,148 @@ export function formatDistance(km: number, unit: "km" | "m" = "km"): string {
 
 function toMinutes(hhmm: string) {
   const [h, m] = hhmm.split(":").map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return 0;
   return h * 60 + m;
+}
+
+export interface OperatingSchedule {
+  is24h: boolean;
+  isOvernight: boolean;
+  startAbs: number;
+  endAbs: number;
+  openLabel: string;
+  closeLabel: string;
+}
+
+export function getOperatingSchedule(hours: OpenHours): OperatingSchedule {
+  const openMin = toMinutes(hours.open);
+  const closeMin = toMinutes(hours.close);
+  if (openMin === 0 && (closeMin === 0 || closeMin >= 1440)) {
+    return {
+      is24h: true,
+      isOvernight: false,
+      startAbs: 0,
+      endAbs: 1439,
+      openLabel: "00:00",
+      closeLabel: "24:00",
+    };
+  }
+  const isOvernight = closeMin <= openMin;
+  const rawEnd = isOvernight ? closeMin + 1440 : closeMin;
+  const startAbs = Math.max(0, Math.min(1439, openMin));
+  const endAbs =
+    rawEnd % 60 === 0 && rawEnd - startAbs >= 60
+      ? rawEnd - 1
+      : Math.min(rawEnd, startAbs + 1439);
+  return {
+    is24h: false,
+    isOvernight,
+    startAbs,
+    endAbs: Math.max(startAbs, endAbs),
+    openLabel: hours.open,
+    closeLabel: hours.close,
+  };
+}
+
+export function formatAbsTime(absMin: number): string {
+  const m = ((absMin % 1440) + 1440) % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+}
+
+export function hhmmToAbsMinute(hhmm: string, hours: OpenHours): number {
+  const s = getOperatingSchedule(hours);
+  const parts = hhmm.split(":").map(Number);
+  if (parts.length !== 2 || Number.isNaN(parts[0]) || Number.isNaN(parts[1])) {
+    return s.startAbs;
+  }
+  const base = Math.max(0, Math.min(1439, parts[0] * 60 + parts[1]));
+  if (base >= s.startAbs && base <= s.endAbs) return base;
+  if (s.isOvernight) {
+    const shifted = base + 1440;
+    if (shifted >= s.startAbs && shifted <= s.endAbs) return shifted;
+    const distBase = base < s.startAbs ? s.startAbs - base : base - s.endAbs;
+    const distShifted =
+      shifted < s.startAbs ? s.startAbs - shifted : shifted - s.endAbs;
+    const chosen = distShifted < distBase ? shifted : base;
+    return Math.max(s.startAbs, Math.min(s.endAbs, chosen));
+  }
+  return Math.max(s.startAbs, Math.min(s.endAbs, base));
+}
+
+export function getValidHours(
+  hours: OpenHours
+): Array<{ hour: number; absHour: number; nextDay: boolean }> {
+  const s = getOperatingSchedule(hours);
+  const minH = Math.floor(s.startAbs / 60);
+  const maxH = Math.floor(s.endAbs / 60);
+  const result: Array<{ hour: number; absHour: number; nextDay: boolean }> = [];
+  for (let absHour = minH; absHour <= maxH; absHour += 1) {
+    result.push({
+      hour: absHour % 24,
+      absHour,
+      nextDay: absHour >= 24,
+    });
+  }
+  return result;
+}
+
+export function getValidMinutesForHour(hours: OpenHours, absHour: number): number[] {
+  const s = getOperatingSchedule(hours);
+  const hStart = absHour * 60;
+  const from = Math.max(0, s.startAbs - hStart);
+  const to = Math.min(59, s.endAbs - hStart);
+  const mins: number[] = [];
+  for (let m = from; m <= to; m += 1) mins.push(m);
+  return mins.length > 0 ? mins : [0];
+}
+
+export function clampTimeToOpenHours(hhmm: string, hours: OpenHours): string {
+  return formatAbsTime(hhmmToAbsMinute(hhmm, hours));
+}
+
+export function getDefaultVisitTime(
+  hours: OpenHours,
+  minNowMinutes?: number
+): string {
+  const s = getOperatingSchedule(hours);
+  if (typeof minNowMinutes === "number") {
+    const candidate = Math.ceil((minNowMinutes + 15) / 5) * 5;
+    if (candidate >= s.startAbs && candidate <= s.endAbs) {
+      return formatAbsTime(candidate);
+    }
+  }
+  const idealAfternoon = 14 * 60;
+  if (idealAfternoon >= s.startAbs && idealAfternoon <= s.endAbs) {
+    if (typeof minNowMinutes !== "number" || idealAfternoon > minNowMinutes) {
+      return "14:00";
+    }
+  }
+  const mid = Math.round((s.startAbs + s.endAbs) / 2 / 15) * 15;
+  return formatAbsTime(Math.max(s.startAbs, Math.min(s.endAbs, mid)));
+}
+
+export function estimateCrowdForHour(
+  place: Place,
+  hour: number
+): { label: "Lengang" | "Kondusif" | "Ramai"; level: CrowdLevel; occupancyPct: number } {
+  const h = ((hour % 24) + 24) % 24;
+  const isWorkOrCafe =
+    place.category === "cafe" || place.activities.includes("kerja");
+  let basePct: number;
+  if (isWorkOrCafe) {
+    basePct = h < 11 ? 28 : h < 15 ? 56 : h < 18 ? 64 : h < 22 ? 82 : 42;
+  } else if (place.category === "wisata" || place.category === "rekreasi") {
+    basePct = h < 11 ? 50 : h < 15 ? 78 : h < 18 ? 62 : h < 21 ? 34 : 22;
+  } else {
+    basePct = h < 11 ? 24 : h < 15 ? 58 : h < 18 ? 66 : h < 22 ? 86 : 48;
+  }
+  const shift = place.crowdLevel === "low" ? -10 : place.crowdLevel === "high" ? 10 : 0;
+  const occupancyPct = Math.max(15, Math.min(95, basePct + shift));
+  const level: CrowdLevel =
+    occupancyPct < 42 ? "low" : occupancyPct < 72 ? "medium" : "high";
+  const label: "Lengang" | "Kondusif" | "Ramai" =
+    level === "low" ? "Lengang" : level === "medium" ? "Kondusif" : "Ramai";
+  return { label, level, occupancyPct };
 }
 
 export function isOpenNow(hours: OpenHours, now = new Date()): boolean {

@@ -6,6 +6,7 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { DragScroll } from "@/components/ui/DragScroll";
 import { Icon } from "@/components/ui/Icons";
 import { SmartImage } from "@/components/ui/SmartImage";
+import { TimeWheelPicker } from "@/components/ui/TimeWheelPicker";
 import { VibeVideoModal } from "@/components/place/VibeVideoModal";
 import { CAT_VISUAL, CROWD_BENTO, formatRp } from "@/lib/bento-theme";
 import { CROWD_META, labelOf } from "@/lib/constants";
@@ -13,9 +14,10 @@ import { evaluatePlace } from "@/lib/matching";
 import type { CrowdLevel, Place } from "@/lib/types";
 import {
   calculateNavigationRoute,
+  clampTimeToOpenHours,
   cn,
-  estimateCrowdSlots,
   formatDistance,
+  getDefaultVisitTime,
   relativeDayLabel,
   toDateKey,
 } from "@/lib/utils";
@@ -52,7 +54,7 @@ export function PlaceDetailSheet({ place, open, onClose }: PlaceDetailSheetProps
   }, []);
 
   const [selectedDayIdx, setSelectedDayIdx] = useState(0);
-  const [selectedTime, setSelectedTime] = useState("14:00");
+  const [timeChoice, setTimeChoice] = useState<{ placeId: string; time: string } | null>(null);
   const [guests, setGuests] = useState(2);
   const [notes, setNotes] = useState("");
   const [heartPulse, setHeartPulse] = useState(false);
@@ -61,11 +63,6 @@ export function PlaceDetailSheet({ place, open, onClose }: PlaceDetailSheetProps
   const evaluation = useMemo(
     () => (place ? evaluatePlace(place, prefs, userLocation) : null),
     [place, prefs, userLocation]
-  );
-
-  const slots = useMemo(
-    () => (place ? estimateCrowdSlots(place) : []),
-    [place]
   );
 
   if (!place || !evaluation) {
@@ -82,6 +79,12 @@ export function PlaceDetailSheet({ place, open, onClose }: PlaceDetailSheetProps
   const isFav = favorites.includes(place.id);
   const crowdBento = CROWD_BENTO[place.crowdLevel];
   const chosenDate = days[selectedDayIdx]?.key ?? days[0].key;
+  const effectiveTime = clampTimeToOpenHours(
+    timeChoice?.placeId === place.id
+      ? timeChoice.time
+      : getDefaultVisitTime(place.openHours),
+    place.openHours
+  );
 
   const handleToggleFav = () => {
     const added = toggleFavorite(place.id);
@@ -113,14 +116,14 @@ export function PlaceDetailSheet({ place, open, onClose }: PlaceDetailSheetProps
     addPlan({
       placeId: place.id,
       date: chosenDate,
-      time: selectedTime,
+      time: effectiveTime,
       guests,
       status: "scheduled",
       notes: notes.trim(),
     });
     setNotes("");
     onClose();
-    toast(`Rencana ${relativeDayLabel(chosenDate)} ${selectedTime} disimpan ✓`, "success");
+    toast(`Rencana ${relativeDayLabel(chosenDate)} ${effectiveTime} disimpan ✓`, "success");
   };
 
   const vibeText =
@@ -314,27 +317,18 @@ export function PlaceDetailSheet({ place, open, onClose }: PlaceDetailSheetProps
           </DragScroll>
         </div>
 
-        {/* Time Slot Picker */}
+        {/* Time Wheel Picker */}
         <div>
           <div className="row mb-2">
-            <span className="micro text-[#9A9AA2]">Pilih jam</span>
-            <span className="text-[11px] text-[#9A9AA2]">Estimasi keramaian</span>
+            <span className="micro text-[#9A9AA2]">Pilih jam &amp; menit</span>
+            <span className="text-[11px] text-[#9A9AA2]">Sesuai jam operasional</span>
           </div>
-          <div className="grid grid-cols-4 gap-2">
-            {slots.map((slot) => (
-              <button
-                key={slot.time}
-                type="button"
-                onClick={() => setSelectedTime(slot.time)}
-                className={cn("tm p flex flex-col items-center gap-0.5 !py-2", selectedTime === slot.time && "on")}
-              >
-                <span>{slot.time}</span>
-                <span className="text-[9.5px] font-sans font-semibold opacity-80">
-                  {slot.label}
-                </span>
-              </button>
-            ))}
-          </div>
+          <TimeWheelPicker
+            place={place}
+            value={effectiveTime}
+            onChange={(t) => setTimeChoice({ placeId: place.id, time: t })}
+            selectedDate={chosenDate}
+          />
         </div>
 
         {/* Guest Stepper */}
@@ -384,7 +378,7 @@ export function PlaceDetailSheet({ place, open, onClose }: PlaceDetailSheetProps
           </a>
           <button type="button" onClick={handleSavePlan} className="btn pri p">
             <Icon name="cal" />
-            <span>Simpan rencana ({selectedTime})</span>
+            <span>Simpan rencana ({effectiveTime})</span>
           </button>
         </div>
       </div>

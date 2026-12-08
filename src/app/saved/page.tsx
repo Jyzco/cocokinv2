@@ -9,8 +9,9 @@ import { PlanCard } from "@/components/saved/PlanCard";
 import { SavedPlaceCard } from "@/components/saved/SavedPlaceCard";
 import { DragScroll } from "@/components/ui/DragScroll";
 import { Icon } from "@/components/ui/Icons";
+import { TimeWheelPicker } from "@/components/ui/TimeWheelPicker";
 import type { Place, VisitPlan } from "@/lib/types";
-import { cn, toDateKey } from "@/lib/utils";
+import { clampTimeToOpenHours, cn, getDefaultVisitTime, toDateKey } from "@/lib/utils";
 import { useAppStore, useToast } from "@/store/app-store";
 
 type MainTab = "plan" | "fav";
@@ -39,7 +40,7 @@ export default function SavedPage() {
   const [showQuickForm, setShowQuickForm] = useState(false);
   const [selectedPlaceId, setSelectedPlaceId] = useState<string>("");
   const [selectedDateOffset, setSelectedDateOffset] = useState<number>(1);
-  const [selectedTime, setSelectedTime] = useState<string>("14:00");
+  const [timeChoice, setTimeChoice] = useState<{ placeId: string; time: string } | null>(null);
   const [quickGuests, setQuickGuests] = useState<number>(2);
   const [quickNotes, setQuickNotes] = useState<string>("");
 
@@ -47,6 +48,18 @@ export default function SavedPage() {
   const effectivePlaceId = selectedPlaceId || places[0]?.id || "";
 
   const placeMap = useMemo(() => new Map(places.map((p) => [p.id, p])), [places]);
+  const selectedPlace = useMemo(
+    () => placeMap.get(effectivePlaceId) ?? places[0],
+    [placeMap, effectivePlaceId, places]
+  );
+  const effectiveTime = useMemo(() => {
+    if (!selectedPlace) return "14:00";
+    const raw =
+      timeChoice?.placeId === selectedPlace.id
+        ? timeChoice.time
+        : getDefaultVisitTime(selectedPlace.openHours);
+    return clampTimeToOpenHours(raw, selectedPlace.openHours);
+  }, [selectedPlace, timeChoice]);
 
   const upcomingPlans = useMemo(
     () =>
@@ -139,7 +152,7 @@ export default function SavedPage() {
     addPlan({
       placeId: effectivePlaceId,
       date: chosenDate,
-      time: selectedTime,
+      time: effectiveTime,
       guests: quickGuests,
       status: "scheduled",
       notes: quickNotes.trim(),
@@ -291,19 +304,15 @@ export default function SavedPage() {
               </div>
 
               <div>
-                <div className="micro text-[#9A9AA2] mb-2">Pilih Jam</div>
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                  {["09:00", "10:00", "14:00", "16:00", "19:00", "21:00"].map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => setSelectedTime(t)}
-                      className={cn("tm p", selectedTime === t && "on")}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
+                <div className="micro text-[#9A9AA2] mb-2">Pilih Jam &amp; Menit</div>
+                {selectedPlace && (
+                  <TimeWheelPicker
+                    place={selectedPlace}
+                    value={effectiveTime}
+                    onChange={(t) => setTimeChoice({ placeId: selectedPlace.id, time: t })}
+                    selectedDate={dateOptions[selectedDateOffset]?.dateKey}
+                  />
+                )}
               </div>
 
               <div className="row">
