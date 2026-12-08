@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/ui/Icons";
 import { Toaster } from "@/components/ui/Toaster";
 import { cn, toDateKey } from "@/lib/utils";
-import { useAppStore, useToast } from "@/store/app-store";
+import { DEFAULT_AVATAR_URL, useAppStore, useToast } from "@/store/app-store";
 
 const DOCK_TABS: { href: string; label: string; icon: IconName }[] = [
   { href: "/", label: "Beranda", icon: "home" },
@@ -27,6 +27,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const hasHydrated = useAppStore((s) => s.hasHydrated);
   const layoutMode = useAppStore((s) => s.settings?.layoutMode ?? "auto");
+  const theme = useAppStore((s) => s.settings?.theme ?? "dark");
   const toggleLayoutMode = useAppStore((s) => s.toggleLayoutMode);
   const profile = useAppStore((s) => s.profile);
   const favoritesCount = useAppStore((s) => s.favorites.length);
@@ -47,7 +48,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     void useAppStore.persist.rehydrate();
   }, []);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.theme = theme;
+    root.classList.toggle("dark", theme === "dark");
+    root.classList.toggle("light", theme === "light");
+  }, [theme]);
+
   const savedBadge = upcomingPlans + favoritesCount;
+  const hasCustomAvatar = Boolean(
+    profile?.avatarUrl && profile.avatarUrl !== DEFAULT_AVATAR_URL
+  );
   const userInitial = (profile?.name?.trim()?.[0] || "C").toUpperCase();
 
   const isRouteActive = (href: string) =>
@@ -108,14 +119,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <Link
             href="/profile"
-            aria-label="Akun & Pengaturan"
+            aria-label="Profil & Pengaturan"
             className={cn(
-              "me p",
+              "me p overflow-hidden",
+              hasCustomAvatar && "border-2 border-[#FFD154]",
               isRouteActive("/profile") && "ring-2 ring-[#A8ECFF] ring-offset-2 ring-offset-[#212124]"
             )}
-            title="Akun & Pengaturan"
+            title={profile?.name ? `Profil (${profile.name})` : "Akun & Pengaturan"}
           >
-            {userInitial}
+            {hasCustomAvatar ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={profile.avatarUrl}
+                alt={profile?.name || "Profil"}
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              userInitial
+            )}
           </Link>
         </nav>
       )}

@@ -8,7 +8,8 @@ import { Icon } from "@/components/ui/Icons";
 import { DEFAULT_PREFERENCE } from "@/lib/constants";
 import { countActiveFilters } from "@/lib/matching";
 import { useWeather } from "@/lib/use-weather";
-import { useAppStore } from "@/store/app-store";
+import { cn } from "@/lib/utils";
+import { DEFAULT_AVATAR_URL, useAppStore } from "@/store/app-store";
 
 interface TopHeaderProps {
   showSearch?: boolean;
@@ -24,6 +25,7 @@ export function TopHeader({
   const setSearchQuery = useAppStore((s) => s.setSearchQuery);
   const prefs = useAppStore((s) => s.preferences);
   const favoritesCount = useAppStore((s) => s.favorites.length);
+  const profile = useAppStore((s) => s.profile);
 
   const { weather } = useWeather(userLocation.lat, userLocation.lng);
   const [locationOpen, setLocationOpen] = useState(false);
@@ -33,6 +35,11 @@ export function TopHeader({
 
   const cityName = userLocation.label.split(",")[0];
   const activeFilterCount = countActiveFilters(prefs, DEFAULT_PREFERENCE);
+  const hasCustomAvatar = Boolean(
+    profile?.avatarUrl && profile.avatarUrl !== DEFAULT_AVATAR_URL
+  );
+  const userInitial = (profile?.name?.trim()?.[0] || "C").toUpperCase();
+  const onProfile = pathname.startsWith("/profile");
 
   function handleSearchSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -79,11 +86,28 @@ export function TopHeader({
 
         <Link
           href="/profile"
-          className="orb gear p"
-          aria-label="Pengaturan & Akun"
-          title="Pengaturan & Akun"
+          className={cn(
+            "orb p overflow-hidden",
+            hasCustomAvatar
+              ? "border-2 border-[#FFD154] !bg-[#2E2E33]"
+              : "!bg-[#FFD154] !text-[#141416]",
+            onProfile && "ring-2 ring-[#A8ECFF] ring-offset-2 ring-offset-[var(--bg)]"
+          )}
+          aria-label="Profil & Pengaturan"
+          aria-current={onProfile ? "page" : undefined}
+          title={profile?.name ? `Profil (${profile.name})` : "Profil & Pengaturan"}
         >
-          <Icon name="gear" />
+          {hasCustomAvatar ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={profile.avatarUrl}
+              alt={profile?.name || "Profil"}
+              referrerPolicy="no-referrer"
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <span className="disp text-[18px] leading-none">{userInitial}</span>
+          )}
         </Link>
       </header>
 

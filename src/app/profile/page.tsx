@@ -94,6 +94,7 @@ export default function ProfilePage() {
 
   const layoutMode = settings?.layoutMode ?? "auto";
   const desktopEnabled = layoutMode !== "mobile";
+  const currentTheme = settings?.theme ?? "dark";
 
   const openEditForm = () => {
     setName(profile?.name || "");
@@ -736,8 +737,54 @@ export default function ProfilePage() {
               Pengaturan Sistem &amp; Layar
             </h2>
 
-            {/* Layout Mode Switcher */}
+            {/* Theme Switcher */}
             <div className="row">
+              <div>
+                <div className="font-bold text-sm text-white">Tema Tampilan</div>
+                <div className="text-xs text-[#9A9AA2]">
+                  {currentTheme === "dark"
+                    ? "Mode Gelap (Tactile Dark Bento)"
+                    : "Mode Terang (Tactile Light Bento)"}
+                </div>
+              </div>
+              <div className="flex gap-1.5 rounded-full bg-[#2E2E33] p-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (currentTheme !== "dark") {
+                      updateSettings({ theme: "dark" });
+                      toast("Tema Gelap diaktifkan", "default");
+                    }
+                  }}
+                  className={cn(
+                    "p inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold",
+                    currentTheme === "dark" ? "bg-[#A8ECFF] text-[#141416]" : "text-[#9A9AA2]"
+                  )}
+                >
+                  <Icon name="moon" size={14} />
+                  <span>Gelap</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (currentTheme !== "light") {
+                      updateSettings({ theme: "light" });
+                      toast("Tema Terang diaktifkan", "success");
+                    }
+                  }}
+                  className={cn(
+                    "p inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold",
+                    currentTheme === "light" ? "bg-[#FFD154] text-[#141416]" : "text-[#9A9AA2]"
+                  )}
+                >
+                  <Icon name="sun" size={14} />
+                  <span>Terang</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Layout Mode Switcher */}
+            <div className="row pt-3 border-t border-[#2E2E33]">
               <div>
                 <div className="font-bold text-sm text-white">Mode Tata Letak Layar</div>
                 <div className="text-xs text-[#9A9AA2]">

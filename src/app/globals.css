@@ -1650,6 +1650,161 @@ svg.i {
   }
 }
 
+/* Light Theme Override (toggled via Akun & Pengaturan) */
+html.light {
+  color-scheme: light;
+  --bg: #F2F4F3;
+  --card: #FFFFFF;
+  --elev: #E6EAE8;
+  --muted: #5C5E66;
+}
+
+html.light body {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+html.light .card,
+html.light .item,
+html.light .dy,
+html.light .tm {
+  border: 1px solid rgba(20, 20, 22, 0.08);
+  box-shadow: 0 2px 10px rgba(20, 20, 22, 0.04);
+}
+
+html.light .loc,
+html.light .orb:not(.dark) {
+  border: 1px solid rgba(20, 20, 22, 0.12);
+}
+
+html.light .orb.dark {
+  background: var(--elev);
+  color: var(--ink);
+}
+
+html.light .search {
+  border: 1px solid rgba(20, 20, 22, 0.1);
+}
+
+html.light .search input,
+html.light .cin input {
+  color: var(--ink);
+}
+
+html.light .chip {
+  color: var(--ink);
+}
+
+html.light .chip.on:not(.c) {
+  background: var(--ink);
+  color: var(--white);
+}
+
+html.light .dy.on {
+  background: var(--ink);
+  color: var(--white);
+}
+
+html.light .dy.on small {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+html.light .seg {
+  border: 1px solid rgba(20, 20, 22, 0.08);
+}
+
+html.light .seg::before {
+  background: var(--ink);
+}
+
+html.light .seg button {
+  color: var(--muted);
+}
+
+html.light .seg button.on {
+  color: var(--white);
+}
+
+html.light .sug button {
+  color: var(--ink);
+}
+
+html.light .minil {
+  color: var(--ink);
+  border: 1px solid rgba(20, 20, 22, 0.08);
+}
+
+html.light .wheel-band {
+  border-color: rgba(255, 107, 87, 0.65);
+}
+
+html.light .wheel-item.on {
+  color: var(--ink);
+}
+
+html.light .dock {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(20, 20, 22, 0.1);
+  box-shadow: 0 12px 32px rgba(20, 20, 22, 0.12);
+}
+
+html.light .rail {
+  border: 1px solid rgba(20, 20, 22, 0.08);
+  box-shadow: 0 12px 32px rgba(20, 20, 22, 0.08);
+}
+
+html.light .desktop-enabled .rail .lg {
+  background: var(--elev);
+}
+
+html.light .desktop-enabled .rail a.nv:not(.on):hover,
+html.light .desktop-enabled .rail button.nv:not(.on):hover {
+  color: var(--ink);
+}
+
+html.light .btn.sec {
+  color: var(--ink);
+}
+
+html.light .bg-\[\#121214\],
+html.light .bg-\[\#121214\]\/95 {
+  background-color: var(--bg) !important;
+  color: var(--ink) !important;
+}
+
+html.light .bg-\[\#212124\] {
+  background-color: var(--card) !important;
+  color: var(--ink) !important;
+}
+
+html.light .bg-\[\#2E2E33\] {
+  background-color: var(--elev) !important;
+  color: var(--ink) !important;
+}
+
+html.light .border-\[\#2E2E33\] {
+  border-color: rgba(20, 20, 22, 0.12) !important;
+}
+
+html.light .text-\[\#9A9AA2\] {
+  color: var(--muted) !important;
+}
+
+html.light .text-white:not(
+  .mp,
+  .tag,
+  .pillk,
+  .wheel-item,
+  [style*="var(--peri)"] *,
+  [style*="#7073FF"] *,
+  [class*="bg-[#141416]"],
+  [class*="bg-[#141416]"] *,
+  [class*="bg-[#7073FF]"] *,
+  .go
+) {
+  color: var(--ink) !important;
+}
+
 @media print {
   body,
   html {
