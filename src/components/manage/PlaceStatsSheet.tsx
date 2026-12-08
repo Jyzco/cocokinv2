@@ -90,6 +90,16 @@ export function PlaceStatsSheet({ open, onClose, place }: PlaceStatsSheetProps) 
                 <span className="font-bold text-white capitalize">{place.verification}</span>
               </div>
               <div className="row pt-2 border-t border-[#2E2E33]">
+                <span className="text-[#9A9AA2]">Diverifikasi Oleh</span>
+                <span className="font-semibold text-white">
+                  {place.verifiedByAdminName || "Menunggu kurator"}
+                </span>
+              </div>
+              <div className="row pt-2 border-t border-[#2E2E33]">
+                <span className="text-[#9A9AA2]">Pemilik Tempat</span>
+                <span className="font-semibold text-white">{place.ownerName || "-"}</span>
+              </div>
+              <div className="row pt-2 border-t border-[#2E2E33]">
                 <span className="text-[#9A9AA2]">Kepadatan Terkini</span>
                 <span className="font-bold text-[#A8ECFF]">
                   {crowd.label} ({timeAgo(place.crowdUpdatedAt)})

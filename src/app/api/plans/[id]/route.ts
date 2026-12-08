@@ -1,10 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getSessionUser } from "@/server/auth";
 import { PlanRepository } from "@/server/db/repository";
 
 export const runtime = "nodejs";
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const session = await getSessionUser();
+    const requesterId = session?.id || "default_user";
+    const isAdmin = session?.role === "admin";
+
     const { id } = await params;
     const body = await req.json();
 
@@ -27,9 +32,14 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     }
     if (body.notes !== undefined) patch.notes = String(body.notes);
 
-    const ok = PlanRepository.updatePlan(id, patch);
-
-    if (!ok) {
+    const res = PlanRepository.updatePlan(id, patch, requesterId, isAdmin);
+    if (res.forbidden) {
+      return NextResponse.json(
+        { success: false, error: "Tidak punya izin mengubah rencana kunjungan ini" },
+        { status: 403 }
+      );
+    }
+    if (!res.updated) {
       return NextResponse.json({ success: false, error: "Gagal memperbarui rencana kunjungan" }, { status: 400 });
     }
 
@@ -42,8 +52,21 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const session = await getSessionUser();
+    const requesterId = session?.id || "default_user";
+    const isAdmin = session?.role === "admin";
+
     const { id } = await params;
-    PlanRepository.deletePlan(id);
+    const res = PlanRepository.deletePlan(id, requesterId, isAdmin);
+    if (res.forbidden) {
+      return NextResponse.json(
+        { success: false, error: "Tidak punya izin menghapus rencana kunjungan ini" },
+        { status: 403 }
+      );
+    }
+    if (!res.deleted) {
+      return NextResponse.json({ success: false, error: "Rencana kunjungan tidak ditemukan" }, { status: 404 });
+    }
     return NextResponse.json({ success: true, message: "Rencana berhasil dihapus" });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Internal Server Error";

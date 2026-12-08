@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icons";
-import { CATEGORIES, labelOf } from "@/lib/constants";
+import { BUDGET_RANGE, CATEGORIES, DISTANCE_RANGE, labelOf } from "@/lib/constants";
 import { rankPlaces } from "@/lib/matching";
 import { useWeather } from "@/lib/use-weather";
 import {
@@ -102,6 +102,12 @@ export default function ReportsPage() {
   }, [ranked]);
 
   const activeMeta = REPORT_TABS.find((t) => t.id === activeReport)!;
+  const budgetPct = Math.round(
+    ((prefs.maxBudget - BUDGET_RANGE.min) / (BUDGET_RANGE.max - BUDGET_RANGE.min)) * 100
+  );
+  const distancePct = Math.round(
+    ((prefs.maxDistanceKm - DISTANCE_RANGE.min) / (DISTANCE_RANGE.max - DISTANCE_RANGE.min)) * 100
+  );
 
   const handlePrint = () => {
     window.print();
@@ -309,37 +315,72 @@ export default function ReportsPage() {
             </div>
 
             {nextPlanPlace && (
-              <div className="rounded-[22px] bg-[#2E2E33] p-4 space-y-2.5">
-                <div className="row flex-wrap">
-                  <h3 className="text-xs font-bold text-white">
-                    Prakiraan Keramaian: {nextPlanPlace.name}
-                  </h3>
-                  <span className="text-[11px] text-[#9A9AA2]">Estimasi per jam</span>
-                </div>
-                <div className="space-y-2">
-                  {hourlyForecast.map((slot) => (
-                    <div key={slot.time} className="flex items-center gap-3 text-xs">
-                      <span className="w-12 mono text-white">{slot.time}</span>
-                      <span className="w-16 text-[#9A9AA2]">{slot.label}</span>
-                      <div className="flex-1 h-2 rounded-full bg-[#212124] overflow-hidden">
-                        <div
-                          className="h-full rounded-full"
-                          style={{
-                            width: `${slot.occupancyPct}%`,
-                            background:
-                              slot.level === "low"
-                                ? "var(--ice)"
-                                : slot.level === "medium"
-                                ? "var(--yellow)"
-                                : "var(--coral)",
-                          }}
-                        />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="rounded-[22px] bg-[#2E2E33] p-4 space-y-2.5">
+                  <div className="row flex-wrap">
+                    <h3 className="text-xs font-bold text-white">
+                      Prakiraan Keramaian: {nextPlanPlace.name}
+                    </h3>
+                    <span className="text-[11px] text-[#9A9AA2]">Estimasi per jam</span>
+                  </div>
+                  <div className="space-y-2">
+                    {hourlyForecast.map((slot) => (
+                      <div key={slot.time} className="flex items-center gap-3 text-xs">
+                        <span className="w-12 mono text-white">{slot.time}</span>
+                        <span className="w-16 text-[#9A9AA2]">{slot.label}</span>
+                        <div className="flex-1 h-2 rounded-full bg-[#212124] overflow-hidden">
+                          <div
+                            className="h-full rounded-full"
+                            style={{
+                              width: `${slot.occupancyPct}%`,
+                              background:
+                                slot.level === "low"
+                                  ? "var(--ice)"
+                                  : slot.level === "medium"
+                                  ? "var(--yellow)"
+                                  : "var(--coral)",
+                            }}
+                          />
+                        </div>
+                        <span className="w-10 text-right mono text-white">
+                          {slot.occupancyPct}%
+                        </span>
                       </div>
-                      <span className="w-10 text-right mono text-white">
-                        {slot.occupancyPct}%
-                      </span>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-[22px] bg-[#2E2E33] p-4 space-y-2 text-xs">
+                  <div className="row pb-1 border-b border-[#212124]">
+                    <h3 className="font-bold text-white">Profil Tempat</h3>
+                    <span className="mono text-[#A8ECFF]">
+                      {rankedByPlaceId.get(nextPlanPlace.id)?.score ?? "-"}% cocok
+                    </span>
+                  </div>
+                  <div className="row py-0.5">
+                    <span className="text-[#9A9AA2]">Kategori</span>
+                    <span className="font-semibold text-white">
+                      {labelOf.category(nextPlanPlace.category)}
+                    </span>
+                  </div>
+                  <div className="row py-0.5">
+                    <span className="text-[#9A9AA2]">Suasana</span>
+                    <span className="text-white text-right truncate max-w-[60%]">
+                      {nextPlanPlace.atmospheres.map(labelOf.atmosphere).join(", ") || "-"}
+                    </span>
+                  </div>
+                  <div className="row py-0.5">
+                    <span className="text-[#9A9AA2]">Budget</span>
+                    <span className="mono text-[#FFD154]">
+                      {formatPriceRange(nextPlanPlace.priceMin, nextPlanPlace.priceMax)}
+                    </span>
+                  </div>
+                  <div className="row py-0.5">
+                    <span className="text-[#9A9AA2]">Rating</span>
+                    <span className="mono text-white">
+                      {nextPlanPlace.rating.toFixed(1)} ({nextPlanPlace.reviewCount} ulasan)
+                    </span>
+                  </div>
                 </div>
               </div>
             )}
@@ -387,6 +428,21 @@ export default function ReportsPage() {
                   )}
                 </tbody>
               </table>
+            </div>
+
+            <div className="grid grid-cols-2 gap-6 pt-6 border-t border-[#2E2E33] text-xs">
+              <div>
+                <p className="text-[#9A9AA2]">Disusun oleh,</p>
+                <div className="h-10" />
+                <p className="font-bold text-white">{profile.name}</p>
+                <p className="text-[11px] text-[#9A9AA2]">{profile.badge}</p>
+              </div>
+              <div>
+                <p className="text-[#9A9AA2]">Mengetahui,</p>
+                <div className="h-10" />
+                <p className="font-bold text-white">Kurator CocokIn</p>
+                <p className="text-[11px] text-[#9A9AA2]">Sistem Perencanaan Kunjungan</p>
+              </div>
             </div>
           </div>
         )}
@@ -554,6 +610,20 @@ export default function ReportsPage() {
                         )}
                       </td>
                     </tr>
+                    <tr className="border-b border-[#212124]">
+                      <td className="py-2 pr-3 text-[#9A9AA2]">Rating</td>
+                      <td className="py-2 pr-3 mono">{favoritePlaces[0].rating.toFixed(1)} ★</td>
+                      <td className="py-2 mono">{favoritePlaces[1].rating.toFixed(1)} ★</td>
+                    </tr>
+                    <tr className="border-b border-[#212124]">
+                      <td className="py-2 pr-3 text-[#9A9AA2]">Kategori · Area</td>
+                      <td className="py-2 pr-3">
+                        {labelOf.category(favoritePlaces[0].category)} · {favoritePlaces[0].area}
+                      </td>
+                      <td className="py-2">
+                        {labelOf.category(favoritePlaces[1].category)} · {favoritePlaces[1].area}
+                      </td>
+                    </tr>
                     <tr>
                       <td className="py-2 pr-3 text-[#9A9AA2]">Kecocokan</td>
                       <td className="py-2 pr-3 mono text-[#A8ECFF]">
@@ -611,6 +681,21 @@ export default function ReportsPage() {
                 </tbody>
               </table>
             </div>
+
+            <div className="grid grid-cols-2 gap-6 pt-6 border-t border-[#2E2E33] text-xs">
+              <div>
+                <p className="text-[#9A9AA2]">Disusun oleh,</p>
+                <div className="h-10" />
+                <p className="font-bold text-white">{profile.name}</p>
+                <p className="text-[11px] text-[#9A9AA2]">{profile.badge}</p>
+              </div>
+              <div>
+                <p className="text-[#9A9AA2]">Mengetahui,</p>
+                <div className="h-10" />
+                <p className="font-bold text-white">Kurator CocokIn</p>
+                <p className="text-[11px] text-[#9A9AA2]">Sistem Perencanaan Kunjungan</p>
+              </div>
+            </div>
           </div>
         )}
 
@@ -640,6 +725,107 @@ export default function ReportsPage() {
                   {prefs.category ? labelOf.category(prefs.category) : "Semua"}
                 </div>
               </div>
+            </div>
+
+            <div className="rounded-[22px] bg-[#2E2E33] p-4 space-y-3">
+              <h3 className="text-xs font-bold text-white">Posisi Filter pada Skala</h3>
+              <div className="space-y-1.5 text-xs">
+                <div className="row">
+                  <span className="text-[#9A9AA2]">Budget maksimal / orang</span>
+                  <span className="mono text-[#FFD154]">{formatRupiahShort(prefs.maxBudget)}</span>
+                </div>
+                <div className="h-2 w-full rounded-full bg-[#212124] overflow-hidden">
+                  <div className="h-full rounded-full bg-[#FF6B57]" style={{ width: `${budgetPct}%` }} />
+                </div>
+                <div className="row text-[10px] text-[#9A9AA2] mono">
+                  <span>{formatRupiahShort(BUDGET_RANGE.min)}</span>
+                  <span>{formatRupiahShort(BUDGET_RANGE.max)}</span>
+                </div>
+              </div>
+              <div className="space-y-1.5 text-xs">
+                <div className="row">
+                  <span className="text-[#9A9AA2]">Jarak maksimum dari lokasi</span>
+                  <span className="mono text-[#A8ECFF]">{prefs.maxDistanceKm} km</span>
+                </div>
+                <div className="h-2 w-full rounded-full bg-[#212124] overflow-hidden">
+                  <div className="h-full rounded-full bg-[#A8ECFF]" style={{ width: `${distancePct}%` }} />
+                </div>
+                <div className="row text-[10px] text-[#9A9AA2] mono">
+                  <span>{DISTANCE_RANGE.min} km</span>
+                  <span>{DISTANCE_RANGE.max} km</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse min-w-[480px]">
+                <thead>
+                  <tr className="border-b border-[#2E2E33] text-[#9A9AA2]">
+                    <th className="py-2 pr-3">Kriteria Pencarian</th>
+                    <th className="py-2 pr-3">Nilai Aktif</th>
+                    <th className="py-2 text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    {
+                      label: "Budget maksimal / orang",
+                      value: formatRupiahShort(prefs.maxBudget),
+                      active: true,
+                    },
+                    {
+                      label: "Jarak maksimum dari lokasi",
+                      value: `${prefs.maxDistanceKm} km`,
+                      active: true,
+                    },
+                    {
+                      label: "Jenis aktivitas",
+                      value: prefs.activity ? labelOf.activity(prefs.activity) : "Semua aktivitas",
+                      active: Boolean(prefs.activity),
+                    },
+                    {
+                      label: "Kategori tempat",
+                      value: prefs.category ? labelOf.category(prefs.category) : "Semua kategori",
+                      active: Boolean(prefs.category),
+                    },
+                    {
+                      label: "Suasana yang diinginkan",
+                      value: prefs.atmospheres.length
+                        ? prefs.atmospheres.map(labelOf.atmosphere).join(", ")
+                        : "Semua suasana",
+                      active: prefs.atmospheres.length > 0,
+                    },
+                    {
+                      label: "Fasilitas wajib",
+                      value: prefs.facilities.length
+                        ? prefs.facilities.map(labelOf.facility).join(", ")
+                        : "Tidak dibatasi",
+                      active: prefs.facilities.length > 0,
+                    },
+                    {
+                      label: "Lokasi pencarian",
+                      value: userLocation.label,
+                      active: true,
+                    },
+                  ].map((row) => (
+                    <tr key={row.label} className="border-b border-[#2E2E33]">
+                      <td className="py-2.5 pr-3 font-semibold text-white">{row.label}</td>
+                      <td className="py-2.5 pr-3 text-[#9A9AA2]">{row.value}</td>
+                      <td className="py-2.5 text-right">
+                        <span
+                          className="mpill"
+                          style={{
+                            background: row.active ? "var(--ice)" : "var(--elev)",
+                            color: row.active ? "var(--ink)" : "var(--muted)",
+                          }}
+                        >
+                          {row.active ? "Aktif" : "Default"}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
 
             <div className="rounded-[22px] bg-[#2E2E33] p-4 space-y-2.5">

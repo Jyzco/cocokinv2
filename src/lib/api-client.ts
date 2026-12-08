@@ -8,6 +8,7 @@ import type {
   PlaceStats,
   PlaceUpdateInput,
   Review,
+  UserPreference,
   VerificationStatus,
   VisitPlan,
 } from "./types";
@@ -72,7 +73,16 @@ export const apiClient = {
     return json.data;
   },
 
-  async register(input: { name: string; email: string; password: string; role: "user" | "owner" }): Promise<AuthUser> {
+  async register(input: {
+    name: string;
+    email: string;
+    password: string;
+    role: "user" | "owner";
+    phone?: string;
+    businessName?: string;
+    ownerKtpNumber?: string;
+    bankAccount?: string;
+  }): Promise<AuthUser> {
     const json = await requestJson<{ data: AuthUser }>(
       "/api/auth/register",
       {
@@ -89,7 +99,23 @@ export const apiClient = {
     await requestJson("/api/auth/logout", { method: "POST" }, "Gagal keluar dari akun");
   },
 
-  async updateProfile(patch: Partial<Pick<AuthUser, "name" | "phone" | "bio" | "avatarUrl">>): Promise<AuthUser> {
+  async updateProfile(
+    patch: Partial<
+      Pick<
+        AuthUser,
+        | "name"
+        | "phone"
+        | "bio"
+        | "avatarUrl"
+        | "currentLocation"
+        | "businessName"
+        | "ownerKtpNumber"
+        | "bankAccount"
+        | "staffId"
+        | "department"
+      >
+    >
+  ): Promise<AuthUser> {
     const json = await requestJson<{ data: AuthUser }>(
       "/api/auth/me",
       {
@@ -296,6 +322,28 @@ export const apiClient = {
   async deletePlan(id: string): Promise<boolean> {
     await requestJson(`/api/plans/${id}`, { method: "DELETE" }, "Gagal menghapus rencana kunjungan");
     return true;
+  },
+
+  async getPreferences(): Promise<UserPreference | null> {
+    const json = await requestJson<{ data?: UserPreference | null }>(
+      "/api/preferences",
+      undefined,
+      "Gagal memuat preferensi"
+    );
+    return json.data ?? null;
+  },
+
+  async savePreferences(pref: UserPreference): Promise<UserPreference> {
+    const json = await requestJson<{ data: UserPreference }>(
+      "/api/preferences",
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(pref),
+      },
+      "Gagal menyimpan preferensi"
+    );
+    return json.data;
   },
 
   async resetDatabase(): Promise<boolean> {

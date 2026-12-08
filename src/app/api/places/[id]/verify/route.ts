@@ -35,7 +35,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const updated = PlaceRepository.updateVerification(
       id,
       action === "verify" ? "verified" : "rejected",
-      reason
+      reason,
+      session.id
     );
 
     if (!updated) {

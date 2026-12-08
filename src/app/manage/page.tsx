@@ -62,6 +62,14 @@ export default function ManagePage() {
   const myPlaces = useMemo(() => {
     if (showAllPlacesInDemo) return places;
     const activeName = authUser?.name || ownerName;
+    if (authUser?.role === "owner") {
+      return places.filter(
+        (p) =>
+          p.ownerAccountId === authUser.id ||
+          p.ownerName === activeName ||
+          p.verification === "pending"
+      );
+    }
     return places.filter(
       (p) =>
         p.ownerName === activeName ||
@@ -70,7 +78,7 @@ export default function ManagePage() {
         p.ownerName === "Dimas Prasetyo" ||
         p.verification === "pending"
     );
-  }, [places, ownerName, authUser?.name, showAllPlacesInDemo]);
+  }, [places, ownerName, authUser, showAllPlacesInDemo]);
 
   const handleCrowdChange = async (placeId: string, level: CrowdLevel) => {
     const ok = await updateCrowd(placeId, level);

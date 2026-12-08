@@ -27,6 +27,12 @@ export async function PATCH(req: NextRequest) {
       phone: typeof body.phone === "string" ? body.phone.trim() : undefined,
       bio: typeof body.bio === "string" ? body.bio.trim() : undefined,
       avatarUrl: typeof body.avatarUrl === "string" ? body.avatarUrl.trim() : undefined,
+      currentLocation: typeof body.currentLocation === "string" ? body.currentLocation.trim() : undefined,
+      businessName: typeof body.businessName === "string" ? body.businessName.trim() : undefined,
+      ownerKtpNumber: typeof body.ownerKtpNumber === "string" ? body.ownerKtpNumber.trim() : undefined,
+      bankAccount: typeof body.bankAccount === "string" ? body.bankAccount.trim() : undefined,
+      staffId: typeof body.staffId === "string" ? body.staffId.trim() : undefined,
+      department: typeof body.department === "string" ? body.department.trim() : undefined,
     });
 
     return NextResponse.json({ success: true, data: updated });

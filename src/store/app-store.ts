@@ -44,6 +44,12 @@ export interface UserProfile {
   bio: string;
   badge: string;
   joinedDate: string;
+  currentLocation?: string;
+  businessName?: string;
+  ownerKtpNumber?: string;
+  bankAccount?: string;
+  staffId?: string;
+  department?: string;
 }
 
 export interface AppSettings {
@@ -89,6 +95,15 @@ function notifyError(err: unknown, fallback: string) {
   useToast.getState().show(msg, "error");
 }
 
+let prefSaveTimer: ReturnType<typeof setTimeout> | null = null;
+function scheduleSavePreferences(pref: UserPreference) {
+  if (typeof window === "undefined") return;
+  if (prefSaveTimer) clearTimeout(prefSaveTimer);
+  prefSaveTimer = setTimeout(() => {
+    apiClient.savePreferences(pref).catch(() => {});
+  }, 350);
+}
+
 function userToProfile(user: AuthUser): UserProfile {
   return {
     name: user.name,
@@ -98,6 +113,12 @@ function userToProfile(user: AuthUser): UserProfile {
     bio: user.bio,
     badge: user.badge,
     joinedDate: user.joinedDate,
+    currentLocation: user.currentLocation,
+    businessName: user.businessName,
+    ownerKtpNumber: user.ownerKtpNumber,
+    bankAccount: user.bankAccount,
+    staffId: user.staffId,
+    department: user.department,
   };
 }
 
@@ -122,7 +143,16 @@ interface AppState {
   fetchAuth: () => Promise<AuthUser | null>;
   login: (email: string, password: string) => Promise<boolean>;
   loginDemo: (demoRole: AccountRole) => Promise<boolean>;
-  register: (input: { name: string; email: string; password: string; role: "user" | "owner" }) => Promise<boolean>;
+  register: (input: {
+    name: string;
+    email: string;
+    password: string;
+    role: "user" | "owner";
+    phone?: string;
+    businessName?: string;
+    ownerKtpNumber?: string;
+    bankAccount?: string;
+  }) => Promise<boolean>;
   logout: () => Promise<void>;
 
   // Profile & Settings
@@ -284,6 +314,12 @@ export const useAppStore = create<AppState>()(
             phone: patch.phone,
             bio: patch.bio,
             avatarUrl: patch.avatarUrl,
+            currentLocation: patch.currentLocation,
+            businessName: patch.businessName,
+            ownerKtpNumber: patch.ownerKtpNumber,
+            bankAccount: patch.bankAccount,
+            staffId: patch.staffId,
+            department: patch.department,
           });
           set({
             authUser: updated,
@@ -326,19 +362,29 @@ export const useAppStore = create<AppState>()(
 
       setUserLocation: (userLocation) => set({ userLocation }),
 
-      setPreferences: (patch) => set((s) => ({ preferences: { ...s.preferences, ...patch } })),
-      resetPreferences: () => set({ preferences: DEFAULT_PREFERENCE }),
+      setPreferences: (patch) => {
+        set((s) => {
+          const next = { ...s.preferences, ...patch };
+          scheduleSavePreferences(next);
+          return { preferences: next };
+        });
+      },
+      resetPreferences: () => {
+        scheduleSavePreferences(DEFAULT_PREFERENCE);
+        set({ preferences: DEFAULT_PREFERENCE });
+      },
       setSearchQuery: (searchQuery) => set({ searchQuery }),
       setSort: (sort) => set({ sort }),
 
       syncFromBackend: async () => {
         try {
           set({ isSyncing: true });
-          const [authUser, backendPlaces, backendFavorites, backendPlans] = await Promise.all([
+          const [authUser, backendPlaces, backendFavorites, backendPlans, backendPrefs] = await Promise.all([
             apiClient.getMe().catch(() => null),
             apiClient.getPlaces({ all: true }).catch(() => null),
             apiClient.getFavorites().catch(() => null),
             apiClient.getPlans().catch(() => null),
+            apiClient.getPreferences().catch(() => null),
           ]);
 
           set((s) => ({
@@ -353,6 +399,7 @@ export const useAppStore = create<AppState>()(
             places: backendPlaces && backendPlaces.length > 0 ? backendPlaces : s.places,
             favorites: backendFavorites !== null ? backendFavorites : s.favorites,
             plans: backendPlans !== null ? backendPlans : s.plans,
+            preferences: backendPrefs !== null ? backendPrefs : s.preferences,
             isSyncing: false,
           }));
         } catch {

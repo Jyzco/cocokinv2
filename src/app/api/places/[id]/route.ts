@@ -90,7 +90,16 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.json({ success: false, error: "Tempat tidak ditemukan" }, { status: 404 });
     }
 
-    PlaceRepository.deletePlace(id);
+    const result = PlaceRepository.deletePlace(id);
+    if (result.restricted) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Tempat tidak dapat dihapus karena masih memiliki rencana kunjungan aktif (ON DELETE RESTRICT).",
+        },
+        { status: 409 }
+      );
+    }
     return NextResponse.json({ success: true, message: "Tempat berhasil dihapus" });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Internal Server Error";

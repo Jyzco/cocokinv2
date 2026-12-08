@@ -812,22 +812,42 @@ function main() {
   if (!colSet.has("website")) db.exec("ALTER TABLE places ADD COLUMN website TEXT;");
   if (!colSet.has("google_maps_url")) db.exec("ALTER TABLE places ADD COLUMN google_maps_url TEXT;");
 
+  db.prepare(`
+    INSERT OR IGNORE INTO owner_accounts (
+      owner_account_id, owner_username, owner_email, owner_password, owner_phone_number,
+      business_name, owner_ktp_number, bank_account, bio, avatar_url, badge, joined_date
+    ) VALUES ('u_owner', 'Rina Kartika', 'owner@cocokin.id', 'seed-placeholder', '+62 811-2233-4455',
+      'Kartika Hospitality Group', '3374015204950001', 'BCA 0091283746 a.n. Rina Kartika', '', '', 'Verified Partner', 'Januari 2024')
+  `).run();
+
+  db.prepare(`
+    INSERT OR IGNORE INTO admin_accounts (
+      admin_account_id, admin_username, admin_email, admin_password, admin_phone_number,
+      staff_id, department, bio, avatar_url, badge, joined_date
+    ) VALUES ('u_admin', 'Admin Kurator', 'admin@cocokin.id', 'seed-placeholder', '+62 813-0000-1111',
+      'STF-CCK-001', 'Kurasi & Verifikasi Tempat', '', '', 'Admin Kurator', 'Januari 2024')
+  `).run();
+
   db.exec("BEGIN TRANSACTION;");
   try {
-    // Replace previously imported Semarang scraped cafes cleanly while preserving curated & user-submitted places
-    db.exec("DELETE FROM places WHERE id LIKE 'p-smg-%';");
+    // Replace previously imported Semarang scraped cafes that have no active visit plans
+    db.exec(`
+      DELETE FROM places
+      WHERE id LIKE 'p-smg-%'
+        AND id NOT IN (SELECT DISTINCT place_id FROM visit_plans);
+    `);
 
     const insertPlace = db.prepare(`
       INSERT INTO places (
-        id, name, category, description, address, area,
-        lat, lng, price_min, price_max, budget_level,
+        id, owner_account_id, name, category, description, address, area,
+        lat, lng, price_min, price_max, budget_level, vibe,
         crowd_level, crowd_updated_at, rating, review_count,
         open_time, close_time, video_url, menu_updated_at,
         verification, rejection_reason, owner_name, submitted_at, verified_at,
         phone, website, google_maps_url
       ) VALUES (
+        ?, ?, ?, ?, ?, ?, ?,
         ?, ?, ?, ?, ?, ?,
-        ?, ?, ?, ?, ?,
         ?, ?, ?, ?,
         ?, ?, ?, ?,
         ?, ?, ?, ?, ?,
@@ -844,6 +864,7 @@ function main() {
         price_min = excluded.price_min,
         price_max = excluded.price_max,
         budget_level = excluded.budget_level,
+        vibe = excluded.vibe,
         crowd_level = excluded.crowd_level,
         crowd_updated_at = excluded.crowd_updated_at,
         rating = excluded.rating,
@@ -858,6 +879,12 @@ function main() {
         google_maps_url = excluded.google_maps_url
     `);
 
+    const insVerification = db.prepare(`
+      INSERT OR IGNORE INTO verifications (
+        verification_id, place_id, admin_account_id, verification_status, rejection_reason, verified_at, created_at
+      ) VALUES (?, ?, 'u_admin', ?, NULL, ?, ?)
+    `);
+
     const delImages = db.prepare("DELETE FROM place_images WHERE place_id = ?");
     const delAtmos = db.prepare("DELETE FROM place_atmospheres WHERE place_id = ?");
     const delFacs = db.prepare("DELETE FROM place_facilities WHERE place_id = ?");
@@ -865,16 +892,18 @@ function main() {
     const delMenu = db.prepare("DELETE FROM menu_items WHERE place_id = ?");
 
     const insImage = db.prepare("INSERT INTO place_images (place_id, image_url, sort_order) VALUES (?, ?, ?)");
-    const insAtmo = db.prepare("INSERT INTO place_atmospheres (place_id, atmosphere) VALUES (?, ?)");
-    const insFac = db.prepare("INSERT INTO place_facilities (place_id, facility) VALUES (?, ?)");
-    const insAct = db.prepare("INSERT INTO place_activities (place_id, activity) VALUES (?, ?)");
+    const insAtmo = db.prepare("INSERT OR IGNORE INTO place_atmospheres (place_id, atmosphere) VALUES (?, ?)");
+    const insFac = db.prepare("INSERT OR IGNORE INTO place_facilities (place_id, facility) VALUES (?, ?)");
+    const insAct = db.prepare("INSERT OR IGNORE INTO place_activities (place_id, activity) VALUES (?, ?)");
     const insMenu = db.prepare(
       "INSERT INTO menu_items (place_id, name, price, item_group, sort_order) VALUES (?, ?, ?, ?, ?)"
     );
 
     for (const p of finalPlaces) {
+      const vibe = p.atmospheres.join(", ");
       insertPlace.run(
         p.id,
+        "u_owner",
         p.name,
         p.category,
         p.description,
@@ -885,6 +914,7 @@ function main() {
         p.priceMin,
         p.priceMax,
         p.budgetLevel,
+        vibe,
         p.crowdLevel,
         p.crowdUpdatedAt,
         p.rating,
@@ -902,6 +932,8 @@ function main() {
         p.website || null,
         p.googleMapsUrl || null
       );
+
+      insVerification.run(`ver_${p.id}`, p.id, p.verification, p.verifiedAt, p.verifiedAt);
 
       delImages.run(p.id);
       delAtmos.run(p.id);

@@ -6,15 +6,16 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { DragScroll } from "@/components/ui/DragScroll";
 import { Icon } from "@/components/ui/Icons";
 import { SmartImage } from "@/components/ui/SmartImage";
+import { VibeVideoModal } from "@/components/place/VibeVideoModal";
 import { CAT_VISUAL, CROWD_BENTO, formatRp } from "@/lib/bento-theme";
 import { CROWD_META, labelOf } from "@/lib/constants";
 import { evaluatePlace } from "@/lib/matching";
 import type { CrowdLevel, Place } from "@/lib/types";
 import {
+  calculateNavigationRoute,
   cn,
   estimateCrowdSlots,
   formatDistance,
-  googleMapsDirectionUrl,
   relativeDayLabel,
   toDateKey,
 } from "@/lib/utils";
@@ -55,6 +56,7 @@ export function PlaceDetailSheet({ place, open, onClose }: PlaceDetailSheetProps
   const [guests, setGuests] = useState(2);
   const [notes, setNotes] = useState("");
   const [heartPulse, setHeartPulse] = useState(false);
+  const [videoOpen, setVideoOpen] = useState(false);
 
   const evaluation = useMemo(
     () => (place ? evaluatePlace(place, prefs, userLocation) : null),
@@ -76,6 +78,7 @@ export function PlaceDetailSheet({ place, open, onClose }: PlaceDetailSheetProps
 
   const vis = CAT_VISUAL[place.category];
   const { result: match } = evaluation;
+  const navRoute = calculateNavigationRoute(userLocation, place.coords, place.name);
   const isFav = favorites.includes(place.id);
   const crowdBento = CROWD_BENTO[place.crowdLevel];
   const chosenDate = days[selectedDayIdx]?.key ?? days[0].key;
@@ -200,6 +203,14 @@ export function PlaceDetailSheet({ place, open, onClose }: PlaceDetailSheetProps
               </span>
             ))}
           </div>
+          <button
+            type="button"
+            onClick={() => setVideoOpen(true)}
+            className="chip p !bg-[#141416] !text-white text-xs"
+          >
+            <Icon name="play" size={14} filled />
+            <span>Putar Video Suasana (0:20)</span>
+          </button>
         </div>
 
         {/* 2x2 Bento Stat Grid */}
@@ -218,7 +229,7 @@ export function PlaceDetailSheet({ place, open, onClose }: PlaceDetailSheetProps
           >
             <div className="micro text-[#9A9AA2]">Jarak</div>
             <div className="font-bold mt-1 text-[13px] text-white mono">
-              {formatDistance(match.distanceKm, distanceUnit)} · ~{Math.max(2, Math.round(match.distanceKm * 3.5))} mnt
+              {formatDistance(match.distanceKm, distanceUnit)} · ~{navRoute.estimatedTimeMinutes} mnt
             </div>
           </div>
 
@@ -363,7 +374,7 @@ export function PlaceDetailSheet({ place, open, onClose }: PlaceDetailSheetProps
         {/* Bottom CTA */}
         <div className="cta">
           <a
-            href={googleMapsDirectionUrl(place.coords, place.name)}
+            href={navRoute.googleMapsUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="btn sec p no-underline"
@@ -377,6 +388,12 @@ export function PlaceDetailSheet({ place, open, onClose }: PlaceDetailSheetProps
           </button>
         </div>
       </div>
+
+      <VibeVideoModal
+        place={place}
+        open={videoOpen}
+        onClose={() => setVideoOpen(false)}
+      />
     </BottomSheet>
   );
 }

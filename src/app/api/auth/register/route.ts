@@ -34,6 +34,10 @@ export async function POST(req: NextRequest) {
       email,
       passwordHash: hashPassword(password),
       role: requestedRole as AccountRole,
+      phone: typeof body.phone === "string" ? body.phone.trim() : undefined,
+      businessName: typeof body.businessName === "string" ? body.businessName.trim() : undefined,
+      ownerKtpNumber: typeof body.ownerKtpNumber === "string" ? body.ownerKtpNumber.trim() : undefined,
+      bankAccount: typeof body.bankAccount === "string" ? body.bankAccount.trim() : undefined,
     });
 
     const res = NextResponse.json({ success: true, data: user }, { status: 201 });

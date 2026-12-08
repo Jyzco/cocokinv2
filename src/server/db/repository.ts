@@ -12,6 +12,7 @@ import type {
   PlaceStats,
   PlaceUpdateInput,
   Review,
+  UserPreference,
   VerificationStatus,
   VisitPlan,
   VisitPlanStatus,
@@ -22,6 +23,7 @@ import { hashPassword } from "@/server/password";
 
 export interface PlaceRow {
   id: string;
+  owner_account_id: string;
   name: string;
   category: Category;
   description: string;
@@ -32,6 +34,7 @@ export interface PlaceRow {
   price_min: number;
   price_max: number;
   budget_level: number;
+  vibe: string;
   crowd_level: CrowdLevel;
   crowd_updated_at: string;
   rating: number;
@@ -56,7 +59,8 @@ export function rowToPlace(
   atmospheres: Atmosphere[],
   facilities: Facility[],
   activities: Activity[],
-  menu: MenuItem[]
+  menu: MenuItem[],
+  verMeta?: { adminId?: string; adminName?: string }
 ): Place {
   return {
     id: row.id,
@@ -89,7 +93,11 @@ export function rowToPlace(
     menuUpdatedAt: row.menu_updated_at,
     verification: row.verification,
     rejectionReason: row.rejection_reason || undefined,
+    ownerAccountId: row.owner_account_id,
     ownerName: row.owner_name || undefined,
+    vibe: row.vibe || atmospheres.join(", "),
+    verifiedByAdminId: verMeta?.adminId,
+    verifiedByAdminName: verMeta?.adminName,
     submittedAt: row.submitted_at || undefined,
     verifiedAt: row.verified_at || undefined,
     phone: row.phone || undefined,
@@ -98,23 +106,472 @@ export function rowToPlace(
   };
 }
 
+export const DEMO_AVATARS = {
+  explorer: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=400&q=80",
+  owner: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
+  admin: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80",
+} as const;
+
+interface UserAccountRow {
+  user_account_id: string;
+  username: string;
+  email: string;
+  password_hash: string;
+  phone_number: string;
+  current_location: string;
+  bio: string;
+  avatar_url: string;
+  badge: string;
+  joined_date: string;
+}
+
+interface OwnerAccountRow {
+  owner_account_id: string;
+  owner_username: string;
+  owner_email: string;
+  owner_password: string;
+  owner_phone_number: string;
+  business_name: string;
+  owner_ktp_number: string;
+  bank_account: string;
+  bio: string;
+  avatar_url: string;
+  badge: string;
+  joined_date: string;
+}
+
+interface AdminAccountRow {
+  admin_account_id: string;
+  admin_username: string;
+  admin_email: string;
+  admin_password: string;
+  admin_phone_number: string;
+  staff_id: string;
+  department: string;
+  bio: string;
+  avatar_url: string;
+  badge: string;
+  joined_date: string;
+}
+
+function userRowToAuth(row: UserAccountRow): AuthUser {
+  return {
+    id: row.user_account_id,
+    name: row.username,
+    email: row.email,
+    role: "user",
+    phone: row.phone_number,
+    bio: row.bio,
+    avatarUrl: row.avatar_url,
+    badge: row.badge,
+    joinedDate: row.joined_date,
+    currentLocation: row.current_location,
+  };
+}
+
+function ownerRowToAuth(row: OwnerAccountRow): AuthUser {
+  return {
+    id: row.owner_account_id,
+    name: row.owner_username,
+    email: row.owner_email,
+    role: "owner",
+    phone: row.owner_phone_number,
+    bio: row.bio,
+    avatarUrl: row.avatar_url,
+    badge: row.badge,
+    joinedDate: row.joined_date,
+    businessName: row.business_name,
+    ownerKtpNumber: row.owner_ktp_number,
+    bankAccount: row.bank_account,
+  };
+}
+
+function adminRowToAuth(row: AdminAccountRow): AuthUser {
+  return {
+    id: row.admin_account_id,
+    name: row.admin_username,
+    email: row.admin_email,
+    role: "admin",
+    phone: row.admin_phone_number,
+    bio: row.bio,
+    avatarUrl: row.avatar_url,
+    badge: row.badge,
+    joinedDate: row.joined_date,
+    staffId: row.staff_id,
+    department: row.department,
+  };
+}
+
+export class UserRepository {
+  static ensureSeededUsers() {
+    const db = getDatabase();
+    const demoPass = hashPassword("cocokin123");
+
+    const insUser = db.prepare(`
+      INSERT OR IGNORE INTO user_accounts (
+        user_account_id, username, email, password_hash, phone_number,
+        current_location, bio, avatar_url, badge, joined_date
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    insUser.run(
+      "default_user",
+      "Pengunjung Tamu",
+      "guest@cocokin.id",
+      "guest-disabled",
+      "",
+      "Simpang Lima, Kota Semarang",
+      "Akun pengunjung tamu CocokIn.",
+      "",
+      "Tamu",
+      "2024"
+    );
+
+    const realUserCount = (
+      db
+        .prepare(
+          "SELECT COUNT(*) as count FROM user_accounts WHERE password_hash NOT IN ('guest-disabled', 'companion-no-login')"
+        )
+        .get() as { count: number }
+    ).count;
+
+    if (realUserCount === 0) {
+      insUser.run(
+        "u_explorer",
+        "Budi Santoso",
+        "budi@cocokin.id",
+        demoPass,
+        "+62 812-9876-5432",
+        "Simpang Lima, Kota Semarang",
+        "Penikmat kopi manual brew & tempat tenang untuk WFC di Jaksel.",
+        DEMO_AVATARS.explorer,
+        "CocokIn Pro Explorer",
+        "Maret 2024"
+      );
+    }
+
+    const ownerCount = (db.prepare("SELECT COUNT(*) as count FROM owner_accounts").get() as { count: number }).count;
+    if (ownerCount === 0) {
+      db.prepare(`
+        INSERT OR IGNORE INTO owner_accounts (
+          owner_account_id, owner_username, owner_email, owner_password, owner_phone_number,
+          business_name, owner_ktp_number, bank_account, bio, avatar_url, badge, joined_date
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        "u_owner",
+        "Rina Kartika",
+        "owner@cocokin.id",
+        demoPass,
+        "+62 811-2233-4455",
+        "Kartika Hospitality Group",
+        "3374015204950001",
+        "BCA 0091283746 a.n. Rina Kartika",
+        "Pengelola coffee shop & creative space di kawasan Jakarta Selatan.",
+        DEMO_AVATARS.owner,
+        "Verified Partner",
+        "Januari 2024"
+      );
+    }
+
+    const adminCount = (db.prepare("SELECT COUNT(*) as count FROM admin_accounts").get() as { count: number }).count;
+    if (adminCount === 0) {
+      db.prepare(`
+        INSERT OR IGNORE INTO admin_accounts (
+          admin_account_id, admin_username, admin_email, admin_password, admin_phone_number,
+          staff_id, department, bio, avatar_url, badge, joined_date
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        "u_admin",
+        "Admin Kurator",
+        "admin@cocokin.id",
+        demoPass,
+        "+62 813-0000-1111",
+        "STF-CCK-001",
+        "Kurasi & Verifikasi Tempat",
+        "Tim kurator kualitas dan verifikasi tempat CocokIn.",
+        DEMO_AVATARS.admin,
+        "Admin Kurator",
+        "Januari 2024"
+      );
+    }
+  }
+
+  static getDefaultOwnerId(): string {
+    this.ensureSeededUsers();
+    const db = getDatabase();
+    const row = db
+      .prepare("SELECT owner_account_id FROM owner_accounts ORDER BY CASE WHEN owner_account_id = 'u_owner' THEN 0 ELSE 1 END, created_at ASC LIMIT 1")
+      .get() as { owner_account_id: string } | undefined;
+    return row?.owner_account_id ?? "u_owner";
+  }
+
+  /**
+   * Ensures an actor (User, PlaceOwner, or Admin) has a row in `user_accounts`
+   * so Favorites, VisitPlans, and Preferences obey strict SQLite FK constraints.
+   */
+  static ensureExplorerProfileForActor(actorId: string): string {
+    this.ensureSeededUsers();
+    const safeId = actorId && actorId.trim() ? actorId.trim() : "default_user";
+    const db = getDatabase();
+
+    const existingUser = db
+      .prepare("SELECT user_account_id FROM user_accounts WHERE user_account_id = ?")
+      .get(safeId) as { user_account_id: string } | undefined;
+    if (existingUser) return existingUser.user_account_id;
+
+    const ownerRow = db
+      .prepare("SELECT owner_username, owner_phone_number, avatar_url FROM owner_accounts WHERE owner_account_id = ?")
+      .get(safeId) as { owner_username: string; owner_phone_number: string; avatar_url: string } | undefined;
+
+    if (ownerRow) {
+      db.prepare(`
+        INSERT OR IGNORE INTO user_accounts (
+          user_account_id, username, email, password_hash, phone_number,
+          current_location, bio, avatar_url, badge, joined_date
+        ) VALUES (?, ?, ?, 'companion-no-login', ?, 'Simpang Lima, Kota Semarang', '', ?, 'Mitra Tempat', '')
+      `).run(safeId, ownerRow.owner_username, `actor+${safeId}@cocokin.local`, ownerRow.owner_phone_number, ownerRow.avatar_url);
+      return safeId;
+    }
+
+    const adminRow = db
+      .prepare("SELECT admin_username, admin_phone_number, avatar_url FROM admin_accounts WHERE admin_account_id = ?")
+      .get(safeId) as { admin_username: string; admin_phone_number: string; avatar_url: string } | undefined;
+
+    if (adminRow) {
+      db.prepare(`
+        INSERT OR IGNORE INTO user_accounts (
+          user_account_id, username, email, password_hash, phone_number,
+          current_location, bio, avatar_url, badge, joined_date
+        ) VALUES (?, ?, ?, 'companion-no-login', ?, 'Simpang Lima, Kota Semarang', '', ?, 'Admin Kurator', '')
+      `).run(safeId, adminRow.admin_username, `actor+${safeId}@cocokin.local`, adminRow.admin_phone_number, adminRow.avatar_url);
+      return safeId;
+    }
+
+    return "default_user";
+  }
+
+  static getById(id: string): AuthUser | null {
+    this.ensureSeededUsers();
+    const db = getDatabase();
+
+    const adminRow = db
+      .prepare("SELECT * FROM admin_accounts WHERE admin_account_id = ?")
+      .get(id) as unknown as AdminAccountRow | undefined;
+    if (adminRow) return adminRowToAuth(adminRow);
+
+    const ownerRow = db
+      .prepare("SELECT * FROM owner_accounts WHERE owner_account_id = ?")
+      .get(id) as unknown as OwnerAccountRow | undefined;
+    if (ownerRow) return ownerRowToAuth(ownerRow);
+
+    const userRow = db
+      .prepare(
+        "SELECT * FROM user_accounts WHERE user_account_id = ? AND password_hash NOT IN ('guest-disabled', 'companion-no-login')"
+      )
+      .get(id) as unknown as UserAccountRow | undefined;
+    return userRow ? userRowToAuth(userRow) : null;
+  }
+
+  static getByEmailWithHash(email: string): (AuthUser & { passwordHash: string }) | null {
+    this.ensureSeededUsers();
+    const db = getDatabase();
+    const normalized = email.trim().toLowerCase();
+
+    const adminRow = db
+      .prepare("SELECT * FROM admin_accounts WHERE lower(admin_email) = ?")
+      .get(normalized) as unknown as AdminAccountRow | undefined;
+    if (adminRow) return { ...adminRowToAuth(adminRow), passwordHash: adminRow.admin_password };
+
+    const ownerRow = db
+      .prepare("SELECT * FROM owner_accounts WHERE lower(owner_email) = ?")
+      .get(normalized) as unknown as OwnerAccountRow | undefined;
+    if (ownerRow) return { ...ownerRowToAuth(ownerRow), passwordHash: ownerRow.owner_password };
+
+    const userRow = db
+      .prepare(
+        "SELECT * FROM user_accounts WHERE lower(email) = ? AND password_hash NOT IN ('guest-disabled', 'companion-no-login')"
+      )
+      .get(normalized) as unknown as UserAccountRow | undefined;
+    if (userRow) return { ...userRowToAuth(userRow), passwordHash: userRow.password_hash };
+
+    return null;
+  }
+
+  static getByDemoRole(role: AccountRole): AuthUser | null {
+    this.ensureSeededUsers();
+    const db = getDatabase();
+
+    if (role === "admin") {
+      const row = db
+        .prepare("SELECT * FROM admin_accounts ORDER BY CASE WHEN admin_account_id = 'u_admin' THEN 0 ELSE 1 END, created_at ASC LIMIT 1")
+        .get() as unknown as AdminAccountRow | undefined;
+      return row ? adminRowToAuth(row) : null;
+    }
+
+    if (role === "owner") {
+      const row = db
+        .prepare("SELECT * FROM owner_accounts ORDER BY CASE WHEN owner_account_id = 'u_owner' THEN 0 ELSE 1 END, created_at ASC LIMIT 1")
+        .get() as unknown as OwnerAccountRow | undefined;
+      return row ? ownerRowToAuth(row) : null;
+    }
+
+    const row = db
+      .prepare(
+        "SELECT * FROM user_accounts WHERE password_hash NOT IN ('guest-disabled', 'companion-no-login') ORDER BY CASE WHEN user_account_id = 'u_explorer' THEN 0 ELSE 1 END, created_at ASC LIMIT 1"
+      )
+      .get() as unknown as UserAccountRow | undefined;
+    return row ? userRowToAuth(row) : null;
+  }
+
+  static createUser(input: {
+    id: string;
+    name: string;
+    email: string;
+    passwordHash: string;
+    role: AccountRole;
+    phone?: string;
+    avatarUrl?: string;
+    businessName?: string;
+    ownerKtpNumber?: string;
+    bankAccount?: string;
+  }): AuthUser {
+    this.ensureSeededUsers();
+    const db = getDatabase();
+    const joinedDate = new Date().toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+    const email = input.email.trim().toLowerCase();
+    const name = input.name.trim();
+    const phone = (input.phone || "").trim();
+
+    if (input.role === "owner") {
+      const avatarUrl = input.avatarUrl || DEMO_AVATARS.owner;
+      db.prepare(`
+        INSERT INTO owner_accounts (
+          owner_account_id, owner_username, owner_email, owner_password, owner_phone_number,
+          business_name, owner_ktp_number, bank_account, bio, avatar_url, badge, joined_date
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Mitra pemilik tempat CocokIn', ?, 'Mitra Tempat', ?)
+      `).run(
+        input.id,
+        name,
+        email,
+        input.passwordHash,
+        phone,
+        (input.businessName || `${name} Space`).trim(),
+        (input.ownerKtpNumber || "").trim(),
+        (input.bankAccount || "").trim(),
+        avatarUrl,
+        joinedDate
+      );
+      return this.getById(input.id)!;
+    }
+
+    const avatarUrl = input.avatarUrl || DEMO_AVATARS.explorer;
+    db.prepare(`
+      INSERT INTO user_accounts (
+        user_account_id, username, email, password_hash, phone_number,
+        current_location, bio, avatar_url, badge, joined_date
+      ) VALUES (?, ?, ?, ?, ?, 'Simpang Lima, Kota Semarang', 'Pengguna baru CocokIn', ?, 'CocokIn Explorer', ?)
+    `).run(input.id, name, email, input.passwordHash, phone, avatarUrl, joinedDate);
+
+    return this.getById(input.id)!;
+  }
+
+  static updateProfile(
+    id: string,
+    patch: Partial<
+      Pick<
+        AuthUser,
+        | "name"
+        | "phone"
+        | "bio"
+        | "avatarUrl"
+        | "currentLocation"
+        | "businessName"
+        | "ownerKtpNumber"
+        | "bankAccount"
+        | "staffId"
+        | "department"
+      >
+    >
+  ): AuthUser | null {
+    const existing = this.getById(id);
+    if (!existing) return null;
+    const db = getDatabase();
+
+    if (existing.role === "admin") {
+      db.prepare(`
+        UPDATE admin_accounts
+        SET admin_username = ?, admin_phone_number = ?, bio = ?, avatar_url = ?, staff_id = ?, department = ?
+        WHERE admin_account_id = ?
+      `).run(
+        patch.name ?? existing.name,
+        patch.phone ?? existing.phone,
+        patch.bio ?? existing.bio,
+        patch.avatarUrl ?? existing.avatarUrl,
+        patch.staffId ?? existing.staffId ?? "",
+        patch.department ?? existing.department ?? "",
+        id
+      );
+      return this.getById(id);
+    }
+
+    if (existing.role === "owner") {
+      db.prepare(`
+        UPDATE owner_accounts
+        SET owner_username = ?, owner_phone_number = ?, bio = ?, avatar_url = ?,
+            business_name = ?, owner_ktp_number = ?, bank_account = ?
+        WHERE owner_account_id = ?
+      `).run(
+        patch.name ?? existing.name,
+        patch.phone ?? existing.phone,
+        patch.bio ?? existing.bio,
+        patch.avatarUrl ?? existing.avatarUrl,
+        patch.businessName ?? existing.businessName ?? "",
+        patch.ownerKtpNumber ?? existing.ownerKtpNumber ?? "",
+        patch.bankAccount ?? existing.bankAccount ?? "",
+        id
+      );
+      return this.getById(id);
+    }
+
+    db.prepare(`
+      UPDATE user_accounts
+      SET username = ?, phone_number = ?, bio = ?, avatar_url = ?, current_location = ?
+      WHERE user_account_id = ?
+    `).run(
+      patch.name ?? existing.name,
+      patch.phone ?? existing.phone,
+      patch.bio ?? existing.bio,
+      patch.avatarUrl ?? existing.avatarUrl,
+      patch.currentLocation ?? existing.currentLocation ?? "Simpang Lima, Kota Semarang",
+      id
+    );
+    return this.getById(id);
+  }
+}
+
 export class PlaceRepository {
   /** Check if database is empty and auto-seed if needed */
   static ensureSeeded() {
+    UserRepository.ensureSeededUsers();
     const db = getDatabase();
     const countRow = db.prepare("SELECT COUNT(*) as count FROM places").get() as { count: number };
     if (countRow.count === 0) {
       this.seedInitialPlaces();
     }
-    UserRepository.ensureSeededUsers();
     ReviewRepository.ensureSeededReviews();
   }
 
   static seedInitialPlaces() {
+    UserRepository.ensureSeededUsers();
+    const defaultOwnerId = UserRepository.getDefaultOwnerId();
     const db = getDatabase();
     db.exec("BEGIN TRANSACTION;");
     try {
-      // Clear existing data
+      // Clear dependent tables first to satisfy ON DELETE RESTRICT on visit_plans.place_id
+      db.exec("DELETE FROM visit_plans;");
+      db.exec("DELETE FROM favorite_list_items;");
+      db.exec("DELETE FROM verifications;");
+      db.exec("DELETE FROM reviews;");
       db.exec("DELETE FROM menu_items;");
       db.exec("DELETE FROM place_activities;");
       db.exec("DELETE FROM place_facilities;");
@@ -124,15 +581,15 @@ export class PlaceRepository {
 
       const insertPlace = db.prepare(`
         INSERT INTO places (
-          id, name, category, description, address, area,
-          lat, lng, price_min, price_max, budget_level,
+          id, owner_account_id, name, category, description, address, area,
+          lat, lng, price_min, price_max, budget_level, vibe,
           crowd_level, crowd_updated_at, rating, review_count,
           open_time, close_time, video_url, menu_updated_at,
           verification, rejection_reason, owner_name, submitted_at, verified_at,
           phone, website, google_maps_url
         ) VALUES (
+          ?, ?, ?, ?, ?, ?, ?,
           ?, ?, ?, ?, ?, ?,
-          ?, ?, ?, ?, ?,
           ?, ?, ?, ?,
           ?, ?, ?, ?,
           ?, ?, ?, ?, ?,
@@ -140,17 +597,25 @@ export class PlaceRepository {
         )
       `);
 
+      const insertVerification = db.prepare(`
+        INSERT INTO verifications (
+          verification_id, place_id, admin_account_id, verification_status, rejection_reason, verified_at, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?)
+      `);
+
       const insertImage = db.prepare("INSERT INTO place_images (place_id, image_url, sort_order) VALUES (?, ?, ?)");
-      const insertAtmo = db.prepare("INSERT INTO place_atmospheres (place_id, atmosphere) VALUES (?, ?)");
-      const insertFac = db.prepare("INSERT INTO place_facilities (place_id, facility) VALUES (?, ?)");
-      const insertAct = db.prepare("INSERT INTO place_activities (place_id, activity) VALUES (?, ?)");
+      const insertAtmo = db.prepare("INSERT OR IGNORE INTO place_atmospheres (place_id, atmosphere) VALUES (?, ?)");
+      const insertFac = db.prepare("INSERT OR IGNORE INTO place_facilities (place_id, facility) VALUES (?, ?)");
+      const insertAct = db.prepare("INSERT OR IGNORE INTO place_activities (place_id, activity) VALUES (?, ?)");
       const insertMenu = db.prepare(
         "INSERT INTO menu_items (place_id, name, price, item_group, sort_order) VALUES (?, ?, ?, ?, ?)"
       );
 
       for (const p of SEED_PLACES) {
+        const vibe = p.atmospheres.join(", ");
         insertPlace.run(
           p.id,
+          defaultOwnerId,
           p.name,
           p.category,
           p.description,
@@ -161,6 +626,7 @@ export class PlaceRepository {
           p.priceMin,
           p.priceMax,
           p.budgetLevel,
+          vibe,
           p.crowdLevel,
           p.crowdUpdatedAt,
           p.rating,
@@ -177,6 +643,16 @@ export class PlaceRepository {
           p.phone || null,
           p.website || null,
           p.googleMapsUrl || null
+        );
+
+        insertVerification.run(
+          `ver_${p.id}`,
+          p.id,
+          p.verification === "verified" || p.verification === "rejected" ? "u_admin" : null,
+          p.verification,
+          p.rejectionReason || null,
+          p.verifiedAt || null,
+          p.submittedAt || p.crowdUpdatedAt
         );
 
         p.images.forEach((img, idx) => insertImage.run(p.id, img, idx));
@@ -269,6 +745,21 @@ export class PlaceRepository {
       else menuMap.set(r.place_id, [item]);
     }
 
+    const verMap = new Map<string, { adminId?: string; adminName?: string }>();
+    for (const r of db
+      .prepare(`
+        SELECT v.place_id, v.admin_account_id, a.admin_username
+        FROM verifications v
+        LEFT JOIN admin_accounts a ON a.admin_account_id = v.admin_account_id
+        ORDER BY v.created_at ASC, v.rowid ASC
+      `)
+      .all() as { place_id: string; admin_account_id: string | null; admin_username: string | null }[]) {
+      verMap.set(r.place_id, {
+        adminId: r.admin_account_id || undefined,
+        adminName: r.admin_username || undefined,
+      });
+    }
+
     return rows.map((r) =>
       rowToPlace(
         r,
@@ -276,7 +767,8 @@ export class PlaceRepository {
         atmosMap.get(r.id) ?? [],
         facsMap.get(r.id) ?? [],
         actsMap.get(r.id) ?? [],
-        menuMap.get(r.id) ?? []
+        menuMap.get(r.id) ?? [],
+        verMap.get(r.id)
       )
     );
   }
@@ -322,7 +814,21 @@ export class PlaceRepository {
         .all(row.id) as { name: string; price: number; item_group: string }[]
     ).map((m) => ({ name: m.name, price: m.price, group: m.item_group }));
 
-    return rowToPlace(row, images, atmospheres, facilities, activities, menu);
+    const verRow = db
+      .prepare(`
+        SELECT v.admin_account_id, a.admin_username
+        FROM verifications v
+        LEFT JOIN admin_accounts a ON a.admin_account_id = v.admin_account_id
+        WHERE v.place_id = ?
+        ORDER BY v.created_at DESC, v.rowid DESC
+        LIMIT 1
+      `)
+      .get(row.id) as { admin_account_id: string | null; admin_username: string | null } | undefined;
+
+    return rowToPlace(row, images, atmospheres, facilities, activities, menu, {
+      adminId: verRow?.admin_account_id || undefined,
+      adminName: verRow?.admin_username || undefined,
+    });
   }
 
   static createPlace(place: {
@@ -343,24 +849,29 @@ export class PlaceRepository {
     images: string[];
     videoUrl?: string;
     menu: MenuItem[];
+    ownerAccountId?: string;
     ownerName?: string;
   }): Place {
+    UserRepository.ensureSeededUsers();
     const db = getDatabase();
     const now = new Date().toISOString();
     const budgetLevel = budgetLevelFromPrice(place.priceMax);
+    const ownerAccountId = place.ownerAccountId || UserRepository.getDefaultOwnerId();
+    const vibe = place.atmospheres.join(", ");
 
     db.exec("BEGIN TRANSACTION;");
     try {
       db.prepare(`
         INSERT INTO places (
-          id, name, category, description, address, area,
-          lat, lng, price_min, price_max, budget_level,
+          id, owner_account_id, name, category, description, address, area,
+          lat, lng, price_min, price_max, budget_level, vibe,
           crowd_level, crowd_updated_at, rating, review_count,
           open_time, close_time, video_url, menu_updated_at,
           verification, owner_name, submitted_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, 'pending', ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, 'pending', ?, ?)
       `).run(
         place.id,
+        ownerAccountId,
         place.name,
         place.category,
         place.description,
@@ -371,6 +882,7 @@ export class PlaceRepository {
         place.priceMin,
         place.priceMax,
         budgetLevel,
+        vibe,
         place.crowdLevel,
         now,
         place.openHours.open,
@@ -381,16 +893,22 @@ export class PlaceRepository {
         now
       );
 
+      db.prepare(`
+        INSERT INTO verifications (
+          verification_id, place_id, admin_account_id, verification_status, rejection_reason, verified_at, created_at
+        ) VALUES (?, ?, NULL, 'pending', NULL, NULL, ?)
+      `).run(`ver_${place.id}_${Date.now()}`, place.id, now);
+
       const insertImg = db.prepare("INSERT INTO place_images (place_id, image_url, sort_order) VALUES (?, ?, ?)");
       place.images.forEach((img, i) => insertImg.run(place.id, img, i));
 
-      const insertAtmo = db.prepare("INSERT INTO place_atmospheres (place_id, atmosphere) VALUES (?, ?)");
+      const insertAtmo = db.prepare("INSERT OR IGNORE INTO place_atmospheres (place_id, atmosphere) VALUES (?, ?)");
       place.atmospheres.forEach((a) => insertAtmo.run(place.id, a));
 
-      const insertFac = db.prepare("INSERT INTO place_facilities (place_id, facility) VALUES (?, ?)");
+      const insertFac = db.prepare("INSERT OR IGNORE INTO place_facilities (place_id, facility) VALUES (?, ?)");
       place.facilities.forEach((f) => insertFac.run(place.id, f));
 
-      const insertAct = db.prepare("INSERT INTO place_activities (place_id, activity) VALUES (?, ?)");
+      const insertAct = db.prepare("INSERT OR IGNORE INTO place_activities (place_id, activity) VALUES (?, ?)");
       place.activities.forEach((act) => insertAct.run(place.id, act));
 
       const insertMenu = db.prepare(
@@ -406,18 +924,51 @@ export class PlaceRepository {
     }
   }
 
-  static updateVerification(id: string, status: "verified" | "rejected", reason?: string) {
+  static updateVerification(
+    id: string,
+    status: "verified" | "rejected",
+    reason?: string,
+    adminAccountId?: string
+  ) {
+    const existing = this.getPlaceById(id);
+    if (!existing) return null;
+
     const db = getDatabase();
     const now = new Date().toISOString();
-    if (status === "verified") {
-      db.prepare(
-        "UPDATE places SET verification = 'verified', verified_at = ?, rejection_reason = NULL WHERE id = ?"
-      ).run(now, id);
-    } else {
-      db.prepare(
-        "UPDATE places SET verification = 'rejected', rejection_reason = ? WHERE id = ?"
-      ).run(reason || "Tidak memenuhi standar kurasi CocokIn", id);
+    const rejectionReason = status === "rejected" ? reason || "Tidak memenuhi standar kurasi CocokIn" : null;
+
+    db.exec("BEGIN TRANSACTION;");
+    try {
+      if (status === "verified") {
+        db.prepare(
+          "UPDATE places SET verification = 'verified', verified_at = ?, rejection_reason = NULL WHERE id = ?"
+        ).run(now, id);
+      } else {
+        db.prepare(
+          "UPDATE places SET verification = 'rejected', rejection_reason = ? WHERE id = ?"
+        ).run(rejectionReason, id);
+      }
+
+      db.prepare(`
+        INSERT INTO verifications (
+          verification_id, place_id, admin_account_id, verification_status, rejection_reason, verified_at, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        `ver_${id}_${Date.now()}`,
+        id,
+        adminAccountId || null,
+        status,
+        rejectionReason,
+        status === "verified" ? now : null,
+        now
+      );
+
+      db.exec("COMMIT;");
+    } catch (e) {
+      db.exec("ROLLBACK;");
+      throw e;
     }
+
     return this.getPlaceById(id);
   }
 
@@ -469,6 +1020,10 @@ export class PlaceRepository {
     const nextPriceMin = patch.priceMin ?? existing.priceMin;
     const nextPriceMax = patch.priceMax ?? existing.priceMax;
     const nextBudget = budgetLevelFromPrice(nextPriceMax);
+    const nextVibe =
+      patch.atmospheres !== undefined
+        ? patch.atmospheres.join(", ")
+        : existing.vibe ?? existing.atmospheres.join(", ");
 
     db.exec("BEGIN TRANSACTION;");
     try {
@@ -484,6 +1039,7 @@ export class PlaceRepository {
           price_min = ?,
           price_max = ?,
           budget_level = ?,
+          vibe = ?,
           open_time = ?,
           close_time = ?,
           video_url = ?,
@@ -502,6 +1058,7 @@ export class PlaceRepository {
         nextPriceMin,
         nextPriceMax,
         nextBudget,
+        nextVibe,
         patch.openHours?.open ?? existing.openHours.open,
         patch.openHours?.close ?? existing.openHours.close,
         patch.videoUrl !== undefined ? patch.videoUrl || null : existing.videoUrl || null,
@@ -511,6 +1068,14 @@ export class PlaceRepository {
         id
       );
 
+      if (patch.resubmit) {
+        db.prepare(`
+          INSERT INTO verifications (
+            verification_id, place_id, admin_account_id, verification_status, rejection_reason, verified_at, created_at
+          ) VALUES (?, ?, NULL, 'pending', NULL, NULL, ?)
+        `).run(`ver_${id}_${Date.now()}`, id, now);
+      }
+
       if (patch.images !== undefined) {
         db.prepare("DELETE FROM place_images WHERE place_id = ?").run(id);
         const insertImg = db.prepare("INSERT INTO place_images (place_id, image_url, sort_order) VALUES (?, ?, ?)");
@@ -519,19 +1084,19 @@ export class PlaceRepository {
 
       if (patch.atmospheres !== undefined) {
         db.prepare("DELETE FROM place_atmospheres WHERE place_id = ?").run(id);
-        const insertAtmo = db.prepare("INSERT INTO place_atmospheres (place_id, atmosphere) VALUES (?, ?)");
+        const insertAtmo = db.prepare("INSERT OR IGNORE INTO place_atmospheres (place_id, atmosphere) VALUES (?, ?)");
         patch.atmospheres.forEach((a) => insertAtmo.run(id, a));
       }
 
       if (patch.facilities !== undefined) {
         db.prepare("DELETE FROM place_facilities WHERE place_id = ?").run(id);
-        const insertFac = db.prepare("INSERT INTO place_facilities (place_id, facility) VALUES (?, ?)");
+        const insertFac = db.prepare("INSERT OR IGNORE INTO place_facilities (place_id, facility) VALUES (?, ?)");
         patch.facilities.forEach((f) => insertFac.run(id, f));
       }
 
       if (patch.activities !== undefined) {
         db.prepare("DELETE FROM place_activities WHERE place_id = ?").run(id);
-        const insertAct = db.prepare("INSERT INTO place_activities (place_id, activity) VALUES (?, ?)");
+        const insertAct = db.prepare("INSERT OR IGNORE INTO place_activities (place_id, activity) VALUES (?, ?)");
         patch.activities.forEach((act) => insertAct.run(id, act));
       }
 
@@ -547,7 +1112,9 @@ export class PlaceRepository {
     const place = this.getPlaceById(id);
     if (!place) return null;
     const db = getDatabase();
-    const favRow = db.prepare("SELECT COUNT(*) as c FROM favorites WHERE place_id = ?").get(id) as { c: number };
+    const favRow = db.prepare("SELECT COUNT(*) as c FROM favorite_list_items WHERE place_id = ?").get(id) as {
+      c: number;
+    };
     const planRow = db.prepare("SELECT COUNT(*) as c FROM visit_plans WHERE place_id = ?").get(id) as { c: number };
     const revRow = db.prepare("SELECT COUNT(*) as c FROM reviews WHERE place_id = ?").get(id) as { c: number };
     return {
@@ -559,35 +1126,77 @@ export class PlaceRepository {
     };
   }
 
-  static deletePlace(id: string) {
+  static deletePlace(id: string): { deleted: boolean; restricted?: boolean } {
     const db = getDatabase();
-    db.prepare("DELETE FROM places WHERE id = ?").run(id);
-    return true;
+    try {
+      db.prepare("DELETE FROM places WHERE id = ?").run(id);
+      return { deleted: true };
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (/foreign key/i.test(msg)) {
+        return { deleted: false, restricted: true };
+      }
+      throw err;
+    }
   }
 }
 
 export class FavoriteRepository {
+  private static getOrCreateFavoriteListId(rawUserId: string): string {
+    const userAccountId = UserRepository.ensureExplorerProfileForActor(rawUserId);
+    const db = getDatabase();
+    const existing = db
+      .prepare("SELECT favorite_list_id FROM favorite_lists WHERE user_account_id = ?")
+      .get(userAccountId) as { favorite_list_id: string } | undefined;
+    if (existing) return existing.favorite_list_id;
+
+    const listId = `favlist_${userAccountId}`;
+    db.prepare(
+      "INSERT INTO favorite_lists (favorite_list_id, user_account_id, last_updated) VALUES (?, ?, ?)"
+    ).run(listId, userAccountId, new Date().toISOString());
+    return listId;
+  }
+
   static getFavorites(userId = "default_user"): string[] {
     PlaceRepository.ensureSeeded();
+    const userAccountId = UserRepository.ensureExplorerProfileForActor(userId);
     const db = getDatabase();
-    const rows = db.prepare("SELECT place_id FROM favorites WHERE user_id = ? ORDER BY created_at DESC").all(userId) as {
-      place_id: string;
-    }[];
+    const rows = db
+      .prepare(`
+        SELECT fli.place_id
+        FROM favorite_list_items fli
+        INNER JOIN favorite_lists fl ON fl.favorite_list_id = fli.favorite_list_id
+        WHERE fl.user_account_id = ?
+        ORDER BY fli.created_at DESC
+      `)
+      .all(userAccountId) as { place_id: string }[];
     return rows.map((r) => r.place_id);
   }
 
   static toggleFavorite(placeId: string, userId = "default_user"): { favorited: boolean } {
     PlaceRepository.ensureSeeded();
     const db = getDatabase();
+    const listId = this.getOrCreateFavoriteListId(userId);
+    const now = new Date().toISOString();
+
     const existing = db
-      .prepare("SELECT id FROM favorites WHERE user_id = ? AND place_id = ?")
-      .get(userId, placeId);
+      .prepare("SELECT 1 FROM favorite_list_items WHERE favorite_list_id = ? AND place_id = ?")
+      .get(listId, placeId);
 
     if (existing) {
-      db.prepare("DELETE FROM favorites WHERE user_id = ? AND place_id = ?").run(userId, placeId);
+      db.prepare("DELETE FROM favorite_list_items WHERE favorite_list_id = ? AND place_id = ?").run(
+        listId,
+        placeId
+      );
+      db.prepare("UPDATE favorite_lists SET last_updated = ? WHERE favorite_list_id = ?").run(now, listId);
       return { favorited: false };
     } else {
-      db.prepare("INSERT INTO favorites (user_id, place_id) VALUES (?, ?)").run(userId, placeId);
+      db.prepare("INSERT INTO favorite_list_items (favorite_list_id, place_id, created_at) VALUES (?, ?, ?)").run(
+        listId,
+        placeId,
+        now
+      );
+      db.prepare("UPDATE favorite_lists SET last_updated = ? WHERE favorite_list_id = ?").run(now, listId);
       return { favorited: true };
     }
   }
@@ -596,12 +1205,13 @@ export class FavoriteRepository {
 export class PlanRepository {
   static getPlans(userId = "default_user"): VisitPlan[] {
     PlaceRepository.ensureSeeded();
+    const userAccountId = UserRepository.ensureExplorerProfileForActor(userId);
     const db = getDatabase();
     const rows = db
       .prepare(
-        "SELECT id, place_id, visit_date, visit_time, number_of_people, status, notes, created_at FROM visit_plans WHERE user_id = ? ORDER BY visit_date ASC, visit_time ASC"
+        "SELECT id, place_id, visit_date, visit_time, number_of_people, status, notes, created_at FROM visit_plans WHERE user_account_id = ? ORDER BY visit_date ASC, visit_time ASC"
       )
-      .all(userId) as {
+      .all(userAccountId) as {
       id: string;
       place_id: string;
       visit_date: string;
@@ -629,18 +1239,35 @@ export class PlanRepository {
 
   static createPlan(plan: VisitPlan, userId = "default_user"): VisitPlan {
     PlaceRepository.ensureSeeded();
+    const userAccountId = UserRepository.ensureExplorerProfileForActor(userId);
     const db = getDatabase();
     const guests = Math.max(1, Math.min(20, Math.round(plan.guests ?? 2)));
     const status: VisitPlanStatus = plan.status ?? "scheduled";
     db.prepare(`
-      INSERT INTO visit_plans (id, user_id, place_id, visit_date, visit_time, number_of_people, status, notes, created_at)
+      INSERT INTO visit_plans (id, user_account_id, place_id, visit_date, visit_time, number_of_people, status, notes, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(plan.id, userId, plan.placeId, plan.date, plan.time, guests, status, plan.notes, plan.createdAt);
+    `).run(plan.id, userAccountId, plan.placeId, plan.date, plan.time, guests, status, plan.notes, plan.createdAt);
     return { ...plan, guests, status };
   }
 
-  static updatePlan(id: string, patch: Partial<VisitPlan>): boolean {
+  static updatePlan(
+    id: string,
+    patch: Partial<VisitPlan>,
+    requesterId?: string,
+    isAdmin = false
+  ): { updated: boolean; forbidden?: boolean } {
     const db = getDatabase();
+    if (requesterId && !isAdmin) {
+      const ownerRow = db
+        .prepare("SELECT user_account_id FROM visit_plans WHERE id = ?")
+        .get(id) as { user_account_id: string } | undefined;
+      if (!ownerRow) return { updated: false };
+      const resolvedRequester = UserRepository.ensureExplorerProfileForActor(requesterId);
+      if (ownerRow.user_account_id !== resolvedRequester) {
+        return { updated: false, forbidden: true };
+      }
+    }
+
     const sets: string[] = [];
     const params: Array<string | number> = [];
 
@@ -665,166 +1292,134 @@ export class PlanRepository {
       params.push(patch.notes);
     }
 
-    if (sets.length === 0) return false;
+    if (sets.length === 0) return { updated: false };
     params.push(id);
 
     db.prepare(`UPDATE visit_plans SET ${sets.join(", ")} WHERE id = ?`).run(...params);
-    return true;
+    return { updated: true };
   }
 
-  static deletePlan(id: string): boolean {
+  static deletePlan(
+    id: string,
+    requesterId?: string,
+    isAdmin = false
+  ): { deleted: boolean; forbidden?: boolean } {
     const db = getDatabase();
+    if (requesterId && !isAdmin) {
+      const ownerRow = db
+        .prepare("SELECT user_account_id FROM visit_plans WHERE id = ?")
+        .get(id) as { user_account_id: string } | undefined;
+      if (!ownerRow) return { deleted: false };
+      const resolvedRequester = UserRepository.ensureExplorerProfileForActor(requesterId);
+      if (ownerRow.user_account_id !== resolvedRequester) {
+        return { deleted: false, forbidden: true };
+      }
+    }
+
     db.prepare("DELETE FROM visit_plans WHERE id = ?").run(id);
-    return true;
+    return { deleted: true };
   }
 }
 
-interface UserRow {
-  id: string;
-  name: string;
-  email: string;
-  password_hash: string;
-  role: AccountRole;
-  phone: string;
-  bio: string;
-  avatar_url: string;
-  badge: string;
-  joined_date: string;
-}
-
-function rowToAuthUser(row: UserRow): AuthUser {
-  return {
-    id: row.id,
-    name: row.name,
-    email: row.email,
-    role: row.role,
-    phone: row.phone,
-    bio: row.bio,
-    avatarUrl: row.avatar_url,
-    badge: row.badge,
-    joinedDate: row.joined_date,
-  };
-}
-
-export const DEMO_AVATARS = {
-  explorer: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=400&q=80",
-  owner: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
-  admin: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80",
-} as const;
-
-export class UserRepository {
-  static ensureSeededUsers() {
-    const db = getDatabase();
-    const countRow = db.prepare("SELECT COUNT(*) as count FROM users").get() as { count: number };
-    if (countRow.count > 0) return;
-
-    const demoPass = hashPassword("cocokin123");
-    const insert = db.prepare(`
-      INSERT INTO users (id, name, email, password_hash, role, phone, bio, avatar_url, badge, joined_date)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-
-    insert.run(
-      "u_explorer",
-      "Budi Santoso",
-      "budi@cocokin.id",
-      demoPass,
-      "user",
-      "+62 812-9876-5432",
-      "Penikmat kopi manual brew & tempat tenang untuk WFC di Jaksel.",
-      DEMO_AVATARS.explorer,
-      "CocokIn Pro Explorer",
-      "Maret 2024"
-    );
-    insert.run(
-      "u_owner",
-      "Rina Kartika",
-      "owner@cocokin.id",
-      demoPass,
-      "owner",
-      "+62 811-2233-4455",
-      "Pengelola coffee shop & creative space di kawasan Jakarta Selatan.",
-      DEMO_AVATARS.owner,
-      "Verified Partner",
-      "Januari 2024"
-    );
-    insert.run(
-      "u_admin",
-      "Admin Kurator",
-      "admin@cocokin.id",
-      demoPass,
-      "admin",
-      "+62 813-0000-1111",
-      "Tim kurator kualitas dan verifikasi tempat CocokIn.",
-      DEMO_AVATARS.admin,
-      "Admin Kurator",
-      "Januari 2024"
-    );
-  }
-
-  static getById(id: string): AuthUser | null {
-    this.ensureSeededUsers();
-    const db = getDatabase();
-    const row = db.prepare("SELECT * FROM users WHERE id = ?").get(id) as unknown as UserRow | undefined;
-    return row ? rowToAuthUser(row) : null;
-  }
-
-  static getByEmailWithHash(email: string): (AuthUser & { passwordHash: string }) | null {
-    this.ensureSeededUsers();
+export class PreferenceRepository {
+  static getPreference(userId = "default_user"): UserPreference | null {
+    PlaceRepository.ensureSeeded();
+    const userAccountId = UserRepository.ensureExplorerProfileForActor(userId);
     const db = getDatabase();
     const row = db
-      .prepare("SELECT * FROM users WHERE lower(email) = lower(?)")
-      .get(email.trim()) as unknown as UserRow | undefined;
+      .prepare("SELECT * FROM preferences WHERE user_account_id = ? ORDER BY updated_at DESC LIMIT 1")
+      .get(userAccountId) as
+      | {
+          preference_id: string;
+          activity_type: Activity | null;
+          category: Category | null;
+          budget_limit: number;
+          max_distance_km: number;
+          preferred_vibe: string;
+        }
+      | undefined;
+
     if (!row) return null;
-    return { ...rowToAuthUser(row), passwordHash: row.password_hash };
+
+    const facilities = (
+      db
+        .prepare("SELECT facility_name FROM preference_facilities WHERE preference_id = ?")
+        .all(row.preference_id) as { facility_name: Facility }[]
+    ).map((r) => r.facility_name);
+
+    let atmospheres: Atmosphere[] = [];
+    if (row.preferred_vibe) {
+      try {
+        const parsed = JSON.parse(row.preferred_vibe);
+        if (Array.isArray(parsed)) atmospheres = parsed as Atmosphere[];
+      } catch {
+        atmospheres = row.preferred_vibe
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean) as Atmosphere[];
+      }
+    }
+
+    return {
+      activity: row.activity_type || null,
+      category: row.category || null,
+      maxBudget: Number(row.budget_limit),
+      maxDistanceKm: Number(row.max_distance_km),
+      atmospheres,
+      facilities,
+    };
   }
 
-  static getByDemoRole(role: AccountRole): AuthUser | null {
-    this.ensureSeededUsers();
+  static savePreference(
+    userId: string,
+    pref: UserPreference
+  ): { preferenceId: string; preference: UserPreference } {
+    PlaceRepository.ensureSeeded();
+    const userAccountId = UserRepository.ensureExplorerProfileForActor(userId);
     const db = getDatabase();
-    const row = db.prepare("SELECT * FROM users WHERE role = ? LIMIT 1").get(role) as unknown as UserRow | undefined;
-    return row ? rowToAuthUser(row) : null;
-  }
+    const preferenceId = `pref_${userAccountId}`;
+    const now = new Date().toISOString();
 
-  static createUser(input: {
-    id: string;
-    name: string;
-    email: string;
-    passwordHash: string;
-    role: AccountRole;
-    avatarUrl?: string;
-  }): AuthUser {
-    this.ensureSeededUsers();
-    const db = getDatabase();
-    const badge = input.role === "owner" ? "Mitra Tempat" : "CocokIn Explorer";
-    const joinedDate = new Date().toLocaleDateString("id-ID", { month: "long", year: "numeric" });
-    const avatarUrl = input.avatarUrl || DEMO_AVATARS.explorer;
+    db.exec("BEGIN TRANSACTION;");
+    try {
+      db.prepare(`
+        INSERT INTO preferences (
+          preference_id, user_account_id, activity_type, category,
+          budget_limit, max_distance_km, preferred_vibe, updated_at, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(preference_id) DO UPDATE SET
+          activity_type = excluded.activity_type,
+          category = excluded.category,
+          budget_limit = excluded.budget_limit,
+          max_distance_km = excluded.max_distance_km,
+          preferred_vibe = excluded.preferred_vibe,
+          updated_at = excluded.updated_at
+      `).run(
+        preferenceId,
+        userAccountId,
+        pref.activity || null,
+        pref.category || null,
+        Math.max(0, Math.round(pref.maxBudget)),
+        Math.max(1, Number(pref.maxDistanceKm)),
+        JSON.stringify(pref.atmospheres || []),
+        now,
+        now
+      );
 
-    db.prepare(`
-      INSERT INTO users (id, name, email, password_hash, role, phone, bio, avatar_url, badge, joined_date)
-      VALUES (?, ?, ?, ?, ?, '', 'Pengguna baru CocokIn', ?, ?, ?)
-    `).run(input.id, input.name.trim(), input.email.trim().toLowerCase(), input.passwordHash, input.role, avatarUrl, badge, joinedDate);
+      db.prepare("DELETE FROM preference_facilities WHERE preference_id = ?").run(preferenceId);
+      const insFac = db.prepare(
+        "INSERT OR IGNORE INTO preference_facilities (preference_id, facility_name) VALUES (?, ?)"
+      );
+      for (const f of pref.facilities || []) {
+        insFac.run(preferenceId, f);
+      }
 
-    return this.getById(input.id)!;
-  }
-
-  static updateProfile(
-    id: string,
-    patch: Partial<Pick<AuthUser, "name" | "phone" | "bio" | "avatarUrl">>
-  ): AuthUser | null {
-    const existing = this.getById(id);
-    if (!existing) return null;
-    const db = getDatabase();
-    db.prepare(`
-      UPDATE users SET name = ?, phone = ?, bio = ?, avatar_url = ? WHERE id = ?
-    `).run(
-      patch.name ?? existing.name,
-      patch.phone ?? existing.phone,
-      patch.bio ?? existing.bio,
-      patch.avatarUrl ?? existing.avatarUrl,
-      id
-    );
-    return this.getById(id);
+      db.exec("COMMIT;");
+      return { preferenceId, preference: pref };
+    } catch (e) {
+      db.exec("ROLLBACK;");
+      throw e;
+    }
   }
 }
 

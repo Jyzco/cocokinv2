@@ -1,6 +1,13 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import type { BudgetLevel, Coordinates, CrowdSlotForecast, OpenHours, Place } from "./types";
+import type {
+  BudgetLevel,
+  Coordinates,
+  CrowdSlotForecast,
+  NavigationRoute,
+  OpenHours,
+  Place,
+} from "./types";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -127,6 +134,21 @@ export function googleMapsDirectionUrl(c: Coordinates, name?: string): string {
   void name;
   const dest = encodeURIComponent(`${c.lat},${c.lng}`);
   return `https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=driving`;
+}
+
+export function calculateNavigationRoute(
+  origin: Coordinates,
+  dest: Coordinates,
+  placeName?: string
+): NavigationRoute {
+  const estimatedDistanceKm = haversineKm(origin, dest);
+  const estimatedTimeMinutes = Math.max(2, Math.round(estimatedDistanceKm * 3.5));
+  return {
+    routeId: `route_${dest.lat.toFixed(4)}_${dest.lng.toFixed(4)}`,
+    estimatedDistanceKm,
+    estimatedTimeMinutes,
+    googleMapsUrl: googleMapsDirectionUrl(dest, placeName),
+  };
 }
 
 export function openStreetMapEmbedUrl(c: Coordinates, delta = 0.006): string {

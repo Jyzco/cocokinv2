@@ -91,7 +91,11 @@ export interface Place {
 
   verification: VerificationStatus;
   rejectionReason?: string;
+  ownerAccountId?: string;
   ownerName?: string;
+  vibe?: string;
+  verifiedByAdminId?: string;
+  verifiedByAdminName?: string;
   submittedAt?: string;
   verifiedAt?: string;
   phone?: string;
@@ -154,6 +158,19 @@ export interface AuthUser {
   avatarUrl: string;
   badge: string;
   joinedDate: string;
+  currentLocation?: string;
+  businessName?: string;
+  ownerKtpNumber?: string;
+  bankAccount?: string;
+  staffId?: string;
+  department?: string;
+}
+
+export interface NavigationRoute {
+  routeId: string;
+  estimatedDistanceKm: number;
+  estimatedTimeMinutes: number;
+  googleMapsUrl: string;
 }
 
 export interface Review {

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/server/auth";
-import { PlaceRepository } from "@/server/db/repository";
+import { PlaceRepository, UserRepository } from "@/server/db/repository";
 import type { Category, VerificationStatus } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -74,6 +74,7 @@ export async function POST(req: NextRequest) {
       images: body.images || [],
       videoUrl: body.videoUrl,
       menu: body.menu || [],
+      ownerAccountId: session.role === "owner" ? session.id : UserRepository.getDefaultOwnerId(),
       ownerName: body.ownerName || session.name,
     });
 

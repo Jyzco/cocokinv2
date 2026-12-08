@@ -58,7 +58,10 @@ export type IconName =
   | "compass"
   | "image"
   | "utensils"
-  | "coffee";
+  | "coffee"
+  | "play"
+  | "pause"
+  | "video";
 
 const PATHS: Record<IconName, React.ReactNode> = {
   search: (
@@ -296,6 +299,19 @@ const PATHS: Record<IconName, React.ReactNode> = {
   coffee: (
     <>
       <path d="M4 9h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V9zM16 10h2a2 2 0 0 1 0 4h-2M6 4v2M10 4v2M14 4v2" />
+    </>
+  ),
+  play: <polygon points="6 4 20 12 6 20 6 4" />,
+  pause: (
+    <>
+      <rect x="6" y="4" width="4" height="16" rx="1" />
+      <rect x="14" y="4" width="4" height="16" rx="1" />
+    </>
+  ),
+  video: (
+    <>
+      <rect x="2" y="6" width="14" height="12" rx="2" />
+      <path d="m16 10 6-3v10l-6-3z" />
     </>
   ),
 };
