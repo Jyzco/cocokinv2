@@ -18,8 +18,20 @@ interface BottomSheetProps {
 }
 
 const emptySubscribe = () => () => {};
+const tabletMqQuery = "(min-width: 768px)";
 
-/** Responsive Tactile Dark Bento Drawer on mobile / centered spring modal on desktop. */
+function subscribeTabletViewport(callback: () => void) {
+  if (typeof window === "undefined") return () => {};
+  const mql = window.matchMedia(tabletMqQuery);
+  mql.addEventListener("change", callback);
+  return () => mql.removeEventListener("change", callback);
+}
+
+function getTabletViewportSnapshot() {
+  return typeof window !== "undefined" && window.matchMedia(tabletMqQuery).matches;
+}
+
+/** Responsive Tactile Dark Bento Drawer on mobile / centered spring modal on tablet & desktop. */
 export function BottomSheet({
   open,
   onClose,
@@ -35,10 +47,12 @@ export function BottomSheet({
     () => false
   );
   const desktopEnabled = useAppStore((s) => (s.settings?.layoutMode ?? "auto") !== "mobile");
-  const isDesktopViewport =
-    isClient &&
-    desktopEnabled &&
-    window.matchMedia("(min-width: 1024px)").matches;
+  const isWideViewport = useSyncExternalStore(
+    subscribeTabletViewport,
+    getTabletViewportSnapshot,
+    () => false
+  );
+  const isModalMode = isClient && desktopEnabled && isWideViewport;
 
   useEffect(() => {
     if (!open) return;
@@ -60,7 +74,7 @@ export function BottomSheet({
         <div
           className={cn(
             "fixed inset-0 z-[60] flex items-end justify-center",
-            desktopEnabled && "lg:items-center lg:p-6"
+            desktopEnabled && "md:items-center md:p-6"
           )}
         >
           <motion.div
@@ -75,21 +89,21 @@ export function BottomSheet({
             aria-modal="true"
             className={cn(
               "relative flex max-h-[92dvh] w-full flex-col rounded-t-[32px] bg-[#121214] text-white border-t border-[#2E2E33] shadow-2xl overflow-hidden",
-              desktopEnabled ? "max-w-[560px] lg:max-h-[88dvh] lg:rounded-[32px] lg:border" : "max-w-[430px]",
+              desktopEnabled ? "max-w-[560px] md:max-h-[88dvh] md:rounded-[32px] md:border" : "max-w-[430px]",
               className
             )}
-            initial={isDesktopViewport ? { opacity: 0, scale: 0.94, y: 16 } : { y: "100%" }}
-            animate={isDesktopViewport ? { opacity: 1, scale: 1, y: 0 } : { y: 0 }}
-            exit={isDesktopViewport ? { opacity: 0, scale: 0.94, y: 16 } : { y: "100%" }}
+            initial={isModalMode ? { opacity: 0, scale: 0.94, y: 16 } : { y: "100%" }}
+            animate={isModalMode ? { opacity: 1, scale: 1, y: 0 } : { y: 0 }}
+            exit={isModalMode ? { opacity: 0, scale: 0.94, y: 16 } : { y: "100%" }}
             transition={{ type: "spring", stiffness: 360, damping: 34 }}
-            drag={isDesktopViewport ? false : "y"}
+            drag={isModalMode ? false : "y"}
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.55 }}
             onDragEnd={(_, info) => {
-              if (!isDesktopViewport && (info.offset.y > 110 || info.velocity.y > 550)) onClose();
+              if (!isModalMode && (info.offset.y > 110 || info.velocity.y > 550)) onClose();
             }}
           >
-            <div className={cn("flex justify-center pt-2.5 pb-1", desktopEnabled && "lg:hidden")}>
+            <div className={cn("flex justify-center pt-2.5 pb-1", desktopEnabled && "md:hidden")}>
               <span className="h-[5px] w-11 rounded-full bg-[#2E2E33]" />
             </div>
             {(title || subtitle) && (

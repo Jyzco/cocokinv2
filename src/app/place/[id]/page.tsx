@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ReviewsSection } from "@/components/place/ReviewsSection";
+import { VibeVideoModal } from "@/components/place/VibeVideoModal";
 import { VisitPlanSheet } from "@/components/place/VisitPlanSheet";
 import { DragScroll } from "@/components/ui/DragScroll";
 import { Icon } from "@/components/ui/Icons";
@@ -14,12 +15,12 @@ import { evaluatePlace } from "@/lib/matching";
 import type { CrowdLevel } from "@/lib/types";
 import { useWeather } from "@/lib/use-weather";
 import {
+  calculateNavigationRoute,
   cn,
   estimateCrowdSlots,
   formatDistance,
   formatPriceRange,
   formatRupiah,
-  googleMapsDirectionUrl,
   isOpenNow,
   openStreetMapEmbedUrl,
   relativeDayLabel,
@@ -54,6 +55,7 @@ export default function PlaceDetailPage() {
   const [planOpen, setPlanOpen] = useState(false);
   const [planKey, setPlanKey] = useState(0);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [videoOpen, setVideoOpen] = useState(false);
   const [heartPulse, setHeartPulse] = useState(false);
 
   const days = useMemo(() => {
@@ -116,6 +118,7 @@ export default function PlaceDetailPage() {
   }
 
   const { result: match, excludedReason } = evaluation;
+  const navRoute = calculateNavigationRoute(userLocation, place.coords, place.name);
   const vis = CAT_VISUAL[place.category];
   const crowdBento = CROWD_BENTO[place.crowdLevel];
   const open = isOpenNow(place.openHours);
@@ -284,7 +287,7 @@ export default function PlaceDetailPage() {
 
       <div className="cta">
         <a
-          href={googleMapsDirectionUrl(place.coords, place.name)}
+          href={navRoute.googleMapsUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="btn sec p no-underline"
@@ -570,6 +573,16 @@ export default function PlaceDetailPage() {
             </span>
           ))}
         </div>
+        <div className="mt-4">
+          <button
+            type="button"
+            onClick={() => setVideoOpen(true)}
+            className="chip p !bg-[#141416] !text-white text-xs"
+          >
+            <Icon name="play" size={14} filled />
+            <span>Putar Video Suasana (0:20)</span>
+          </button>
+        </div>
       </section>
 
       {/* Warning if unverified or excluded */}
@@ -607,11 +620,11 @@ export default function PlaceDetailPage() {
       )}
 
       {/* 4-Card Quick Facts Bento */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+      <section className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
         <div className="card !p-4">
-          <div className="micro text-[#9A9AA2]">Jarak</div>
+          <div className="micro text-[#9A9AA2]">Jarak &amp; Estimasi</div>
           <div className="mono text-base mt-1 text-white">
-            {formatDistance(match.distanceKm, distanceUnit)}
+            {formatDistance(match.distanceKm, distanceUnit)} · ~{navRoute.estimatedTimeMinutes} mnt
           </div>
         </div>
         <div className="card !p-4">
@@ -691,7 +704,7 @@ export default function PlaceDetailPage() {
       <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#121214]/95 backdrop-blur-md border-t border-[#2E2E33] px-4 py-3 pb-safe">
         <div className="cta !mt-0 max-w-[430px] mx-auto">
           <a
-            href={googleMapsDirectionUrl(place.coords, place.name)}
+            href={navRoute.googleMapsUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="btn sec p no-underline !h-12"
@@ -757,6 +770,12 @@ export default function PlaceDetailPage() {
         place={place}
         open={planOpen}
         onClose={() => setPlanOpen(false)}
+      />
+
+      <VibeVideoModal
+        place={place}
+        open={videoOpen}
+        onClose={() => setVideoOpen(false)}
       />
     </div>
   );

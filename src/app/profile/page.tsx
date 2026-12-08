@@ -55,12 +55,21 @@ export default function ProfilePage() {
   const [name, setName] = useState(profile?.name || "Budi Santoso");
   const [phone, setPhone] = useState(profile?.phone || "");
   const [bio, setBio] = useState(profile?.bio || "");
+  const [businessName, setBusinessName] = useState(profile?.businessName || "");
+  const [ownerKtpNumber, setOwnerKtpNumber] = useState(profile?.ownerKtpNumber || "");
+  const [bankAccount, setBankAccount] = useState(profile?.bankAccount || "");
+  const [staffId, setStaffId] = useState(profile?.staffId || "");
+  const [department, setDepartment] = useState(profile?.department || "");
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
 
   const [authTab, setAuthTab] = useState<"login" | "register">("login");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
   const [authName, setAuthName] = useState("");
+  const [authPhone, setAuthPhone] = useState("");
+  const [authBusinessName, setAuthBusinessName] = useState("");
+  const [authKtpNumber, setAuthKtpNumber] = useState("");
+  const [authBankAccount, setAuthBankAccount] = useState("");
   const [authRole, setAuthRole] = useState<"user" | "owner">("user");
   const [authSubmitting, setAuthSubmitting] = useState(false);
 
@@ -90,6 +99,11 @@ export default function ProfilePage() {
     setName(profile?.name || "");
     setPhone(profile?.phone || "");
     setBio(profile?.bio || "");
+    setBusinessName(profile?.businessName || "");
+    setOwnerKtpNumber(profile?.ownerKtpNumber || "");
+    setBankAccount(profile?.bankAccount || "");
+    setStaffId(profile?.staffId || "");
+    setDepartment(profile?.department || "");
     setIsEditing(true);
   };
 
@@ -99,6 +113,20 @@ export default function ProfilePage() {
       name: name.trim(),
       phone: phone.trim(),
       bio: bio.trim(),
+      ...(authUser?.role === "owner"
+        ? {
+            businessName: businessName.trim(),
+            ownerKtpNumber: ownerKtpNumber.trim(),
+            bankAccount: bankAccount.trim(),
+          }
+        : authUser?.role === "admin"
+        ? {
+            staffId: staffId.trim(),
+            department: department.trim(),
+          }
+        : {
+            currentLocation: userLocation.label,
+          }),
     });
     if (ok) {
       setIsEditing(false);
@@ -122,6 +150,14 @@ export default function ProfilePage() {
           email: authEmail,
           password: authPassword,
           role: authRole,
+          phone: authPhone.trim() || undefined,
+          ...(authRole === "owner"
+            ? {
+                businessName: authBusinessName.trim() || undefined,
+                ownerKtpNumber: authKtpNumber.trim() || undefined,
+                bankAccount: authBankAccount.trim() || undefined,
+              }
+            : {}),
         });
         if (ok) {
           setAuthPassword("");
@@ -316,15 +352,112 @@ export default function ProfilePage() {
                     className={cn(inputCls, "resize-none")}
                   />
                 </div>
+                {authUser?.role === "owner" && (
+                  <>
+                    <div>
+                      <label className="micro text-[#9A9AA2] block mb-1">Nama Bisnis</label>
+                      <input
+                        type="text"
+                        value={businessName}
+                        onChange={(e) => setBusinessName(e.target.value)}
+                        className={inputCls}
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div>
+                        <label className="micro text-[#9A9AA2] block mb-1">No. KTP Pemilik</label>
+                        <input
+                          type="text"
+                          value={ownerKtpNumber}
+                          onChange={(e) => setOwnerKtpNumber(e.target.value)}
+                          className={cn(inputCls, "mono")}
+                        />
+                      </div>
+                      <div>
+                        <label className="micro text-[#9A9AA2] block mb-1">Rekening Bank</label>
+                        <input
+                          type="text"
+                          value={bankAccount}
+                          onChange={(e) => setBankAccount(e.target.value)}
+                          className={inputCls}
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
+                {authUser?.role === "admin" && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                      <label className="micro text-[#9A9AA2] block mb-1">Staff ID</label>
+                      <input
+                        type="text"
+                        value={staffId}
+                        onChange={(e) => setStaffId(e.target.value)}
+                        className={cn(inputCls, "mono")}
+                      />
+                    </div>
+                    <div>
+                      <label className="micro text-[#9A9AA2] block mb-1">Departemen</label>
+                      <input
+                        type="text"
+                        value={department}
+                        onChange={(e) => setDepartment(e.target.value)}
+                        className={inputCls}
+                      />
+                    </div>
+                  </div>
+                )}
                 <button type="submit" className="btn pri p w-full !h-11 text-xs">
                   <Icon name="check" size={15} />
                   <span>Simpan Perubahan</span>
                 </button>
               </form>
             ) : (
-              <p className="rounded-[18px] bg-[#2E2E33] px-4 py-3 text-xs text-white/90 italic">
-                &ldquo;{profile?.bio}&rdquo;
-              </p>
+              <div className="space-y-2.5">
+                <p className="rounded-[18px] bg-[#2E2E33] px-4 py-3 text-xs text-white/90 italic">
+                  &ldquo;{profile?.bio}&rdquo;
+                </p>
+                {authUser?.role === "owner" && (
+                  <div className="rounded-[18px] bg-[#2E2E33] px-4 py-3 space-y-1.5 text-xs">
+                    <div className="row">
+                      <span className="text-[#9A9AA2]">Nama Bisnis</span>
+                      <span className="font-bold text-white">{profile?.businessName || "-"}</span>
+                    </div>
+                    <div className="row">
+                      <span className="text-[#9A9AA2]">No. KTP</span>
+                      <span className="mono text-white">
+                        {profile?.ownerKtpNumber
+                          ? `${"•".repeat(Math.max(0, profile.ownerKtpNumber.length - 4))}${profile.ownerKtpNumber.slice(-4)}`
+                          : "-"}
+                      </span>
+                    </div>
+                    <div className="row">
+                      <span className="text-[#9A9AA2]">Rekening Bank</span>
+                      <span className="font-semibold text-[#A8ECFF]">{profile?.bankAccount || "-"}</span>
+                    </div>
+                  </div>
+                )}
+                {authUser?.role === "admin" && (
+                  <div className="rounded-[18px] bg-[#2E2E33] px-4 py-3 space-y-1.5 text-xs">
+                    <div className="row">
+                      <span className="text-[#9A9AA2]">Staff ID</span>
+                      <span className="mono font-bold text-[#FFD154]">{profile?.staffId || "-"}</span>
+                    </div>
+                    <div className="row">
+                      <span className="text-[#9A9AA2]">Departemen</span>
+                      <span className="font-semibold text-white">{profile?.department || "-"}</span>
+                    </div>
+                  </div>
+                )}
+                {(!authUser || authUser.role === "user") && (
+                  <div className="rounded-[18px] bg-[#2E2E33] px-4 py-2.5 row text-xs">
+                    <span className="text-[#9A9AA2]">Lokasi Saat Ini</span>
+                    <span className="font-semibold text-[#A8ECFF] truncate max-w-[60%]">
+                      {userLocation.label}
+                    </span>
+                  </div>
+                )}
+              </div>
             )}
           </section>
 
@@ -446,6 +579,40 @@ export default function ProfilePage() {
                           Pemilik Tempat
                         </button>
                       </div>
+                      <input
+                        type="text"
+                        value={authPhone}
+                        onChange={(e) => setAuthPhone(e.target.value)}
+                        placeholder="Nomor telepon (opsional)"
+                        className={inputCls}
+                      />
+                      {authRole === "owner" && (
+                        <>
+                          <input
+                            type="text"
+                            value={authBusinessName}
+                            onChange={(e) => setAuthBusinessName(e.target.value)}
+                            placeholder="Nama bisnis / usaha"
+                            className={inputCls}
+                          />
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input
+                              type="text"
+                              value={authKtpNumber}
+                              onChange={(e) => setAuthKtpNumber(e.target.value)}
+                              placeholder="No. KTP (opsional)"
+                              className={cn(inputCls, "mono")}
+                            />
+                            <input
+                              type="text"
+                              value={authBankAccount}
+                              onChange={(e) => setAuthBankAccount(e.target.value)}
+                              placeholder="Rekening bank (opsional)"
+                              className={inputCls}
+                            />
+                          </div>
+                        </>
+                      )}
                     </>
                   )}
                   <input
@@ -574,7 +741,9 @@ export default function ProfilePage() {
               <div>
                 <div className="font-bold text-sm text-white">Mode Tata Letak Layar</div>
                 <div className="text-xs text-[#9A9AA2]">
-                  {desktopEnabled ? "Desktop Bento Otomatis" : "Bingkai Mobile 430px"}
+                  {desktopEnabled
+                    ? "Otomatis sesuai perangkat (Mobile / Tablet / Desktop)"
+                    : "Pratinjau Bingkai Mobile 430px"}
                 </div>
               </div>
               <div className="flex gap-1.5 rounded-full bg-[#2E2E33] p-1">
@@ -583,7 +752,7 @@ export default function ProfilePage() {
                   onClick={() => {
                     if (!desktopEnabled) {
                       toggleLayoutMode();
-                      toast("Tampilan Desktop Bento diaktifkan", "success");
+                      toast("Mode responsif otomatis (Mobile / Tablet / Desktop) diaktifkan", "success");
                     }
                   }}
                   className={cn(
@@ -591,14 +760,14 @@ export default function ProfilePage() {
                     desktopEnabled ? "bg-[#A8ECFF] text-[#141416]" : "text-[#9A9AA2]"
                   )}
                 >
-                  Desktop
+                  Otomatis
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     if (desktopEnabled) {
                       toggleLayoutMode();
-                      toast("Mode Mobile 430px diaktifkan", "default");
+                      toast("Pratinjau Mobile 430px diaktifkan", "default");
                     }
                   }}
                   className={cn(
@@ -606,7 +775,7 @@ export default function ProfilePage() {
                     !desktopEnabled ? "bg-[#A8ECFF] text-[#141416]" : "text-[#9A9AA2]"
                   )}
                 >
-                  Mobile
+                  Mobile 430px
                 </button>
               </div>
             </div>

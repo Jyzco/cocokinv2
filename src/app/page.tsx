@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AgendaClockCard } from "@/components/home/AgendaClockCard";
 import { CategoryDeck } from "@/components/home/CategoryDeck";
+import { CrowdWaveCard } from "@/components/home/CrowdWaveCard";
 import { TopHeader } from "@/components/layout/TopHeader";
 import { PlaceDetailSheet } from "@/components/place/PlaceDetailSheet";
 import { DragScroll } from "@/components/ui/DragScroll";
@@ -41,6 +43,7 @@ export default function HomePage() {
   const userLocation = useAppStore((s) => s.userLocation);
   const distanceUnit = useAppStore((s) => s.settings?.distanceUnit ?? "km");
   const favorites = useAppStore((s) => s.favorites);
+  const plans = useAppStore((s) => s.plans);
   const crowdAlerts = useAppStore((s) => s.settings?.notifications?.crowdAlerts ?? true);
   const setPreferences = useAppStore((s) => s.setPreferences);
   const toggleFavorite = useAppStore((s) => s.toggleFavorite);
@@ -417,7 +420,41 @@ export default function HomePage() {
                         "--n": i + 6,
                       } as React.CSSProperties}
                     >
-                      <span className="mp">{m.score}% cocok</span>
+                      <div className="rc-media">
+                        <span className="mp">{m.score}% cocok</span>
+                        <div className="rc-thumb relative">
+                          <SmartImage
+                            src={p.images[0]}
+                            alt={p.name}
+                            category={p.category}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="rc-body">
+                        <div className="rc-meta">
+                          <span className="mp mp-inline">{m.score}% cocok</span>
+                          <div className="micro truncate">
+                            {labelOf.category(p.category)} · {p.area}
+                          </div>
+                        </div>
+                        <h4 className="rc-title line-clamp-2">{p.name}</h4>
+
+                        <div className="rc-foot">
+                          <span className="mono text-xs truncate">
+                            {Math.round(p.priceMin / 1000)}k+ ·{" "}
+                            {formatDistance(m.distanceKm, distanceUnit)}
+                          </span>
+                          <span
+                            className="go"
+                            style={{ background: "var(--ink)", color: "#FFFFFF" }}
+                          >
+                            <Icon name="chev" />
+                          </span>
+                        </div>
+                      </div>
+
                       <button
                         type="button"
                         onClick={(e) => {
@@ -433,35 +470,6 @@ export default function HomePage() {
                       >
                         <Icon name="heart" filled={isFav} />
                       </button>
-
-                      <div className="rc-thumb relative">
-                        <SmartImage
-                          src={p.images[0]}
-                          alt={p.name}
-                          category={p.category}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="micro">
-                          {labelOf.category(p.category)} · {p.area}
-                        </div>
-                        <h4 className="mt-0.5 line-clamp-2">{p.name}</h4>
-                      </div>
-
-                      <div className="row mt-auto w-full">
-                        <span className="mono text-xs">
-                          {Math.round(p.priceMin / 1000)}k+ ·{" "}
-                          {formatDistance(m.distanceKm, distanceUnit)}
-                        </span>
-                        <span
-                          className="go"
-                          style={{ background: "var(--ink)", color: "#FFFFFF" }}
-                        >
-                          <Icon name="chev" />
-                        </span>
-                      </div>
                     </div>
                   );
                 })}
@@ -488,8 +496,8 @@ export default function HomePage() {
           </section>
         </div>
 
-        {/* Column 3: Tanya CocokIn */}
-        <div className="col">
+        {/* Column 3: Tanya CocokIn + Tren Kepadatan + Agenda */}
+        <div className="col col-side">
           <section className="card rise" id="aic" style={{ "--n": 7 } as React.CSSProperties}>
             <div className="row mb-3">
               <div>
@@ -582,6 +590,22 @@ export default function HomePage() {
               </button>
             </form>
           </section>
+
+          <div className="col-side-widgets">
+            <CrowdWaveCard
+              results={results}
+              onPickQuietPlace={(place) => setDetailPlace(place)}
+              animOrder={8}
+            />
+            <AgendaClockCard
+              results={results}
+              places={places}
+              plans={plans}
+              favoritesCount={favorites.length}
+              onOpenPlace={(place) => setDetailPlace(place)}
+              animOrder={9}
+            />
+          </div>
         </div>
       </div>
 
