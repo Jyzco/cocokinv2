@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { TopHeader } from "@/components/layout/TopHeader";
 import { PlaceDetailSheet } from "@/components/place/PlaceDetailSheet";
@@ -51,6 +51,17 @@ export default function FilterPage() {
     key: "",
     count: PAGE_SIZE,
   });
+
+  useEffect(() => {
+    if (window.location.hash === "#hasil") {
+      const timer = window.setTimeout(() => {
+        document
+          .getElementById("hasil")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
+      return () => window.clearTimeout(timer);
+    }
+  }, []);
 
   const results = useMemo(
     () => rankPlaces(places, prefs, { query, sort, origin: userLocation }),
@@ -297,7 +308,7 @@ export default function FilterPage() {
         </aside>
 
         {/* Right Results Column */}
-        <div>
+        <div id="hasil">
           <div className="sec flex-wrap" style={{ marginTop: 0 }}>
             <div>
               <h2 className="disp">

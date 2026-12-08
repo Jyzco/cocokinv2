@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { LocationModal } from "@/components/explore/LocationModal";
 import { Icon } from "@/components/ui/Icons";
 import { DEFAULT_PREFERENCE } from "@/lib/constants";
@@ -26,9 +27,33 @@ export function TopHeader({
 
   const { weather } = useWeather(userLocation.lat, userLocation.lng);
   const [locationOpen, setLocationOpen] = useState(false);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const cityName = userLocation.label.split(",")[0];
   const activeFilterCount = countActiveFilters(prefs, DEFAULT_PREFERENCE);
+
+  function handleSearchSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const trimmed = searchQuery.trim();
+    if (trimmed !== searchQuery) {
+      setSearchQuery(trimmed);
+    }
+    searchInputRef.current?.blur();
+    if (pathname === "/filter") {
+      document
+        .getElementById("hasil")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else {
+      const target = document.getElementById("hasil");
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else {
+        router.push("/filter#hasil");
+      }
+    }
+  }
 
   return (
     <>
@@ -63,19 +88,35 @@ export function TopHeader({
       </header>
 
       {showSearch && (
-        <div className="search rise" style={{ "--n": 1 } as React.CSSProperties}>
-          <Icon name="search" className="text-[#9A9AA2]" />
+        <form
+          onSubmit={handleSearchSubmit}
+          role="search"
+          className="search rise"
+          style={{ "--n": 1 } as React.CSSProperties}
+        >
+          <button
+            type="submit"
+            className="search-submit"
+            aria-label="Cari tempat"
+          >
+            <Icon name="search" className="text-[#9A9AA2]" />
+          </button>
           <input
+            ref={searchInputRef}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={searchPlaceholder}
             aria-label="Cari tempat"
-            type="text"
+            type="search"
+            enterKeyHint="search"
           />
           {searchQuery && (
             <button
               type="button"
-              onClick={() => setSearchQuery("")}
+              onClick={() => {
+                setSearchQuery("");
+                searchInputRef.current?.focus();
+              }}
               className="orb dark p"
               style={{ width: 32, height: 32 }}
               aria-label="Hapus pencarian"
@@ -103,7 +144,7 @@ export function TopHeader({
             <Icon name="mark" />
             {favoritesCount > 0 && <span className="badge">{favoritesCount}</span>}
           </Link>
-        </div>
+        </form>
       )}
 
       <LocationModal open={locationOpen} onOpenChange={setLocationOpen} />

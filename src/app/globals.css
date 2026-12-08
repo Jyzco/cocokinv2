@@ -292,6 +292,18 @@ svg.i {
   color: var(--muted);
 }
 
+.search input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search-submit {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--muted);
+}
+
 .sec {
   display: flex;
   align-items: flex-end;
@@ -314,12 +326,25 @@ svg.i {
   padding: 18px;
   position: relative;
   background: var(--card);
+  min-width: 0;
+}
+
+.home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
 }
 
 .col {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   align-content: start;
+  min-width: 0;
+}
+
+.col > * {
+  min-width: 0;
 }
 
 /* Hero Card */
@@ -462,17 +487,20 @@ svg.i {
 /* Stacked Folder Category Deck */
 .deck {
   position: relative;
+  width: 100%;
   height: 282px;
   margin-top: 6px;
   overscroll-behavior: contain;
   touch-action: none;
   cursor: ns-resize;
+  overflow: visible;
 }
 
 .dk {
   position: absolute;
   left: 0;
   right: 0;
+  width: 100%;
   height: 170px;
   border-radius: 28px;
   padding: 16px;
@@ -576,6 +604,8 @@ svg.i {
   gap: 12px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
   margin: 0 -16px;
   padding: 4px 16px 8px;
   scrollbar-width: none;
@@ -630,6 +660,7 @@ svg.i {
   position: absolute;
   top: 12px;
   left: 12px;
+  z-index: 3;
   background: var(--ink);
   color: var(--white);
   border-radius: 99px;
@@ -641,6 +672,7 @@ svg.i {
   position: absolute;
   top: 8px;
   right: 8px;
+  z-index: 3;
 }
 
 .heart.on {
@@ -783,7 +815,13 @@ svg.i {
 
 .stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
+}
+
+.stack > *,
+.two-col > * {
+  min-width: 0;
 }
 
 .seg {
@@ -1316,7 +1354,7 @@ svg.i {
   }
   .desktop-enabled .home {
     display: grid;
-    grid-template-columns: 1.05fr 1fr 1fr;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1fr);
     gap: 16px;
     align-items: start;
   }
@@ -1344,12 +1382,12 @@ svg.i {
   }
   .desktop-enabled .two-col {
     display: grid;
-    grid-template-columns: 380px 1fr;
+    grid-template-columns: 380px minmax(0, 1fr);
     gap: 18px;
     align-items: start;
   }
   .desktop-enabled .stack.cols {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
 
