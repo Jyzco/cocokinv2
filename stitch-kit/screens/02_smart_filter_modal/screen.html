@@ -1,0 +1,320 @@
+<!DOCTYPE html><html lang="id"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>CocokIn - Smart Filter</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@100..900&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-container": "#ffdbdc",
+            "on-primary-fixed-variant": "#0038b6",
+            "on-secondary-fixed-variant": "#005236",
+            "inverse-on-surface": "#eef0ff",
+            "on-primary-container": "#dee2ff",
+            "on-primary": "#ffffff",
+            "inverse-primary": "#b7c4ff",
+            "on-tertiary-fixed-variant": "#92002a",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-low": "#f2f3ff",
+            "on-primary-fixed": "#001552",
+            "surface-container-highest": "#dae2fd",
+            "tertiary": "#9e002e",
+            "error-container": "#ffdad6",
+            "background": "#faf8ff",
+            "on-error-container": "#93000a",
+            "on-secondary-container": "#00714d",
+            "outline-variant": "#c3c5d8",
+            "primary-fixed-dim": "#b7c4ff",
+            "on-tertiary": "#ffffff",
+            "outline": "#747687",
+            "tertiary-fixed": "#ffdadb",
+            "tertiary-fixed-dim": "#ffb2b7",
+            "on-secondary-fixed": "#002113",
+            "surface-container": "#eaedff",
+            "on-surface": "#131b2e",
+            "on-background": "#131b2e",
+            "secondary-fixed": "#6ffbbe",
+            "inverse-surface": "#283044",
+            "surface-container-high": "#e2e7ff",
+            "tertiary-container": "#c61841",
+            "on-surface-variant": "#434655",
+            "surface-variant": "#dae2fd",
+            "error": "#ba1a1a",
+            "surface": "#faf8ff",
+            "on-error": "#ffffff",
+            "secondary-container": "#6cf8bb",
+            "primary": "#003ec5",
+            "on-tertiary-fixed": "#40000d",
+            "surface-bright": "#faf8ff",
+            "on-secondary": "#ffffff",
+            "surface-dim": "#d2d9f4",
+            "secondary-fixed-dim": "#4edea3",
+            "surface-tint": "#0b4de9",
+            "secondary": "#006c49",
+            "primary-container": "#1d55f0",
+            "primary-fixed": "#dce1ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "1rem",
+            "lg": "2rem",
+            "xl": "3rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1rem",
+            "gutter": "0.75rem",
+            "space-md": "0.75rem",
+            "space-sm": "0.5rem",
+            "space-xl": "1.5rem"
+          },
+          "fontFamily": {
+            "display-md": ["Plus Jakarta Sans"],
+            "label-xs": ["Plus Jakarta Sans"],
+            "body-md": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "title-md": ["Plus Jakarta Sans"],
+            "label-sm": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "display-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "800" }],
+            "label-xs": ["10px", { "lineHeight": "12px", "letterSpacing": "0.03em", "fontWeight": "700" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "title-md": ["16px", { "lineHeight": "22px", "letterSpacing": "-0.005em", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "display-lg": ["26px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "800" }]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    /* Hide scrollbars for slick app canvas feel */
+    ::-webkit-scrollbar {
+      display: none;
+    }
+    * {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+  </style>
+</head>
+<body class="bg-surface font-body-md text-on-surface antialiased min-h-screen flex justify-center items-end sm:items-center selection:bg-primary-fixed selection:text-primary">
+<!-- Mobile Viewport Shell Target (412x915 canvas preview) -->
+<div class="relative w-full max-w-[430px] h-[915px] max-h-screen overflow-hidden bg-surface-dim flex flex-col justify-end shadow-2xl">
+<!-- Background Backdrop Context: Discovery Feed / Map Layer with dim atmosphere -->
+<div class="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+<!-- Dimmed Background Top Bar Anchor (Mirroring JSON anchors in muted background context) -->
+<header class="fixed top-0 left-0 w-full max-w-[430px] z-10 flex justify-between items-center px-margin h-14 bg-surface/85 backdrop-blur-md shadow-sm border-b border-outline-variant/30">
+<div class="flex items-center gap-space-sm text-primary">
+<span class="material-symbols-outlined text-headline-sm" data-icon="near_me">near_me</span>
+<span class="text-headline-sm font-headline-sm font-bold text-on-surface tracking-tight">Jakarta Selatan</span>
+</div>
+<button class="p-2 text-on-surface-variant rounded-full hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined" data-icon="tune">tune</span>
+</button>
+</header>
+<!-- Simulated Underlay Card Content -->
+<div class="p-margin pt-16 space-y-space-md opacity-35 filter blur-[2px]">
+<div class="h-44 rounded-DEFAULT overflow-hidden bg-cover bg-center" data-alt="A modern, aesthetic urban cafe located in Jakarta Selatan with floor-to-ceiling glass windows, warm ambient interior lighting, exposed brick walls, and lush potted tropical plants. Digital remote workers sit with laptops under sleek suspended pendant lamps, portraying a productive, vibrant atmosphere. High visual clarity, cinematic depth." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCoiTlWpITyqQlcVYIsPUYTWHLWnvgcCgIrR-1kqMpFfRF7rLE3bNDS0eVuTklK_zNVhcUDkV64CkcVeDPRJdltEiJ2xTfQFIfy3-CgAjx12qTgfBQO-IT9YC221J5hqB_tYq4_b-kR3c-ksrE06CZyCOhDWKM7NjSRotd_tlvQhQNQ8R-GMEokVVIuBAc_Qk9k1pyGYtwh3YZjygedun-N6xp4ewtWN9s0CgMFIrwhm4GEaJGACvJb')"></div>
+<div class="h-28 bg-surface-container-lowest rounded-DEFAULT p-space-md flex gap-space-md items-center">
+<div class="w-20 h-20 rounded-DEFAULT bg-surface-container-high"></div>
+<div class="space-y-2 flex-1">
+<div class="h-4 bg-surface-container-highest rounded w-3/4"></div>
+<div class="h-3 bg-surface-container rounded w-1/2"></div>
+</div>
+</div>
+</div>
+<!-- Scrim Overlay for Focused Task Drawer Mode -->
+<div class="absolute inset-0 bg-inverse-surface/65 backdrop-blur-md z-10 transition-all duration-300"></div>
+</div>
+<!-- Smart Filter Bottom Sheet Drawer (88% Screen Height) -->
+<!-- Task-focused modal: Suppresses standard persistent BottomNavBar shell to prioritize decision space -->
+<aside class="relative z-20 w-full h-[88%] bg-surface-container-lowest rounded-t-[32px] shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-300 transition-transform">
+<!-- Drawer Handle & Header Sticky Zone -->
+<div class="pt-3 px-margin pb-space-md border-b border-outline-variant/20 bg-surface-container-lowest/95 backdrop-blur-md sticky top-0 z-30">
+<!-- Drag Handle Pill -->
+<div class="w-10 h-1 bg-outline-variant/60 rounded-full mx-auto mb-3"></div>
+<!-- Header Row -->
+<div class="flex items-start justify-between">
+<div><h1 class="text-display-md font-display-md text-on-surface tracking-tight">Filter &amp; Preferensi</h1>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-0.5">Atur kriteria tempat sesuai kenyamananmu</p></div>
+<!-- Close Button -->
+<button aria-label="Tutup Filter" class="w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface-variant flex items-center justify-center transition-all duration-150 active:scale-95">
+<span class="material-symbols-outlined text-title-md" data-icon="close">close</span>
+</button>
+</div>
+</div>
+<!-- Scrollable Filter Content Canvas -->
+<div class="flex-1 overflow-y-auto px-margin py-space-lg space-y-6"><!-- 1. Kategori Tempat -->
+<section class="space-y-space-sm">
+  <h2 class="text-title-md font-title-md text-on-surface">Kategori Tempat</h2>
+  <div class="grid grid-cols-5 gap-space-xs">
+    <button class="flex flex-col items-center justify-center p-2 rounded-2xl bg-primary text-on-primary shadow-sm transition-all active:scale-95">
+      <div class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center mb-1">
+        <span class="material-symbols-outlined text-title-md" data-icon="local_cafe">local_cafe</span>
+      </div>
+      <span class="text-label-xs font-label-xs font-semibold truncate">Cafe</span>
+    </button>
+    <button class="flex flex-col items-center justify-center p-2 rounded-2xl bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-all active:scale-95">
+      <div class="w-9 h-9 rounded-full bg-surface-container-high flex items-center justify-center mb-1 text-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" data-icon="groups">groups</span>
+      </div>
+      <span class="text-label-xs font-label-xs truncate">Nongkrong</span>
+    </button>
+    <button class="flex flex-col items-center justify-center p-2 rounded-2xl bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-all active:scale-95">
+      <div class="w-9 h-9 rounded-full bg-surface-container-high flex items-center justify-center mb-1 text-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" data-icon="restaurant">restaurant</span>
+      </div>
+      <span class="text-label-xs font-label-xs truncate">Makan</span>
+    </button>
+    <button class="flex flex-col items-center justify-center p-2 rounded-2xl bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-all active:scale-95">
+      <div class="w-9 h-9 rounded-full bg-surface-container-high flex items-center justify-center mb-1 text-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" data-icon="attractions">attractions</span>
+      </div>
+      <span class="text-label-xs font-label-xs truncate">Wisata</span>
+    </button>
+    <button class="flex flex-col items-center justify-center p-2 rounded-2xl bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-all active:scale-95">
+      <div class="w-9 h-9 rounded-full bg-surface-container-high flex items-center justify-center mb-1 text-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" data-icon="park">park</span>
+      </div>
+      <span class="text-label-xs font-label-xs truncate">Rekreasi</span>
+    </button>
+  </div>
+</section>
+
+<!-- 2. Aktivitas / Kebutuhan (Minimal clean chips without clutter) -->
+<section class="space-y-space-sm">
+  <div class="flex items-center justify-between">
+    <h2 class="text-title-md font-title-md text-on-surface">Tujuan / Aktivitas</h2>
+    <span class="text-label-xs font-label-xs text-on-surface-variant">Bisa pilih &gt; 1</span>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <button class="h-9 px-3.5 rounded-full bg-primary text-on-primary font-label-md text-label-md flex items-center gap-1.5 shadow-sm transition-all active:scale-95">
+      <span class="">Kerja / WFC</span>
+      <span class="material-symbols-outlined text-sm" data-icon="check">check</span>
+    </button>
+    <button class="h-9 px-3.5 rounded-full bg-primary text-on-primary font-label-md text-label-md flex items-center gap-1.5 shadow-sm transition-all active:scale-95">
+      <span class="">Belajar</span>
+      <span class="material-symbols-outlined text-sm" data-icon="check">check</span>
+    </button>
+    <button class="h-9 px-3.5 rounded-full bg-surface-container-low text-on-surface-variant hover:bg-surface-container font-label-md text-label-md transition-all active:scale-95">
+      <span class="">Santai</span>
+    </button>
+    <button class="h-9 px-3.5 rounded-full bg-surface-container-low text-on-surface-variant hover:bg-surface-container font-label-md text-label-md transition-all active:scale-95">
+      <span class="">Meeting</span>
+    </button>
+    <button class="h-9 px-3.5 rounded-full bg-surface-container-low text-on-surface-variant hover:bg-surface-container font-label-md text-label-md transition-all active:scale-95">
+      <span class="">Keluarga</span>
+    </button>
+  </div>
+</section>
+
+<!-- 3. Budget per Orang -->
+<section class="space-y-space-sm p-space-md rounded-2xl bg-surface-container-low">
+  <div class="flex items-center justify-between">
+    <span class="text-title-md font-title-md text-on-surface">Budget per orang</span>
+    <span class="text-label-md font-label-md font-bold text-primary">Maks Rp80.000</span>
+  </div>
+  <div class="pt-2 px-1">
+    <div class="relative w-full h-1.5 rounded-full bg-surface-container-highest flex items-center">
+      <div class="absolute left-0 h-full rounded-full bg-primary" style="width: 45%;"></div>
+      <div class="absolute -top-2 left-[45%] -ml-3 w-5 h-5 rounded-full bg-surface-container-lowest border-2 border-primary shadow-sm flex items-center justify-center cursor-pointer transition-transform hover:scale-110">
+        <div class="w-1.5 h-1.5 rounded-full bg-primary"></div>
+      </div>
+    </div>
+    <div class="flex justify-between text-label-xs font-label-xs text-on-surface-variant mt-2.5">
+      <span class="">Rp0</span>
+      <span class="">Rp150rb</span>
+      <span class="">Rp300rb+</span>
+    </div>
+  </div>
+  <div class="flex items-center gap-2 pt-1">
+    <button class="h-8 px-3 rounded-full bg-surface-container-lowest text-on-surface-variant text-label-xs font-label-xs hover:bg-surface-container transition-colors">Rp25rb</button>
+    <button class="h-8 px-3 rounded-full bg-surface-container-lowest text-on-surface-variant text-label-xs font-label-xs hover:bg-surface-container transition-colors">Rp50rb</button>
+    <button class="h-8 px-3.5 rounded-full bg-primary text-on-primary text-label-xs font-label-xs font-bold shadow-sm">Rp80rb</button>
+    <button class="h-8 px-3 rounded-full bg-surface-container-lowest text-on-surface-variant text-label-xs font-label-xs hover:bg-surface-container transition-colors">Rp150rb+</button>
+  </div>
+</section>
+
+<!-- 4. Jarak Maksimal -->
+<section class="space-y-space-sm p-space-md rounded-2xl bg-surface-container-low">
+  <div class="flex items-center justify-between">
+    <span class="text-title-md font-title-md text-on-surface">Jarak maksimal</span>
+    <span class="text-label-md font-label-md font-bold text-primary">15 km</span>
+  </div>
+  <div class="pt-2 px-1">
+    <div class="relative w-full h-1.5 rounded-full bg-surface-container-highest flex items-center">
+      <div class="absolute left-0 h-full rounded-full bg-primary" style="width: 50%;"></div>
+      <div class="absolute -top-2 left-[50%] -ml-3 w-5 h-5 rounded-full bg-surface-container-lowest border-2 border-primary shadow-sm flex items-center justify-center cursor-pointer transition-transform hover:scale-110">
+        <div class="w-1.5 h-1.5 rounded-full bg-primary"></div>
+      </div>
+    </div>
+    <div class="flex justify-between text-label-xs font-label-xs text-on-surface-variant mt-2.5">
+      <span class="">1 km</span>
+      <span class="text-on-surface-variant font-medium">Sekitar Jakarta Selatan</span>
+      <span class="">30 km</span>
+    </div>
+  </div>
+</section>
+
+<!-- 5. Fasilitas Utama -->
+<section class="space-y-space-sm pb-2">
+  <h2 class="text-title-md font-title-md text-on-surface">Fasilitas Utama</h2>
+  <div class="grid grid-cols-2 gap-space-sm">
+    <button class="flex items-center justify-between p-3 rounded-2xl bg-surface-container-high text-on-surface font-title-md text-title-md transition-all active:scale-95">
+      <span class="">WiFi Cepat</span>
+      <span class="material-symbols-outlined text-primary text-title-md" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+    </button>
+    <button class="flex items-center justify-between p-3 rounded-2xl bg-surface-container-high text-on-surface font-title-md text-title-md transition-all active:scale-95">
+      <span class="">Banyak Colokan</span>
+      <span class="material-symbols-outlined text-primary text-title-md" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+    </button>
+    <button class="flex items-center justify-between p-3 rounded-2xl bg-surface-container-low text-on-surface-variant hover:bg-surface-container font-title-md text-title-md transition-all active:scale-95">
+      <span class="">Ruangan AC</span>
+      <span class="material-symbols-outlined text-outline-variant text-title-md" data-icon="radio_button_unchecked">radio_button_unchecked</span>
+    </button>
+    <button class="flex items-center justify-between p-3 rounded-2xl bg-surface-container-low text-on-surface-variant hover:bg-surface-container font-title-md text-title-md transition-all active:scale-95">
+      <span class="">Area Outdoor</span>
+      <span class="material-symbols-outlined text-outline-variant text-title-md" data-icon="radio_button_unchecked">radio_button_unchecked</span>
+    </button>
+  </div>
+</section></div>
+<!-- Sticky Bottom Action Bar -->
+<footer class="p-margin bg-surface-container-lowest/95 backdrop-blur-md border-t border-outline-variant/20 flex items-center gap-space-sm pb-6 z-30 shadow-lg"><button class="h-12 px-5 rounded-full border border-outline-variant/40 text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label-md text-label-md flex items-center justify-center gap-1.5 transition-all duration-200 active:scale-95 hover:scale-[1.02] shrink-0">
+  <span class="material-symbols-outlined text-title-md" data-icon="restart_alt">restart_alt</span>
+  <span class="">Reset</span>
+</button>
+<button class="h-12 flex-1 rounded-full bg-primary hover:bg-primary/90 text-on-primary font-headline-sm text-title-md font-bold flex items-center justify-center gap-2 shadow-md transition-all duration-200 active:scale-95 hover:scale-[1.02]">
+  <span class="">Terapkan Filter</span>
+  <span class="material-symbols-outlined text-title-md" data-icon="arrow_forward">arrow_forward</span>
+</button></footer>
+</aside>
+</div>
+
+
+
+
+</body></html>

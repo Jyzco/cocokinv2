@@ -1,0 +1,234 @@
+<!DOCTYPE html><html class="light" lang="id"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>CocokIn - Rencana &amp; Favorit</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-container": "#ffdbdc",
+            "on-primary-fixed-variant": "#0038b6",
+            "on-secondary-fixed-variant": "#005236",
+            "inverse-on-surface": "#eef0ff",
+            "on-primary-container": "#dee2ff",
+            "on-primary": "#ffffff",
+            "inverse-primary": "#b7c4ff",
+            "on-tertiary-fixed-variant": "#92002a",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-low": "#f2f3ff",
+            "on-primary-fixed": "#001552",
+            "surface-container-highest": "#dae2fd",
+            "tertiary": "#9e002e",
+            "error-container": "#ffdad6",
+            "background": "#faf8ff",
+            "on-error-container": "#93000a",
+            "on-secondary-container": "#00714d",
+            "outline-variant": "#c3c5d8",
+            "primary-fixed-dim": "#b7c4ff",
+            "on-tertiary": "#ffffff",
+            "outline": "#747687",
+            "tertiary-fixed": "#ffdadb",
+            "tertiary-fixed-dim": "#ffb2b7",
+            "on-secondary-fixed": "#002113",
+            "surface-container": "#eaedff",
+            "on-surface": "#131b2e",
+            "on-background": "#131b2e",
+            "secondary-fixed": "#6ffbbe",
+            "inverse-surface": "#283044",
+            "surface-container-high": "#e2e7ff",
+            "tertiary-container": "#c61841",
+            "on-surface-variant": "#434655",
+            "surface-variant": "#dae2fd",
+            "error": "#ba1a1a",
+            "surface": "#faf8ff",
+            "on-error": "#ffffff",
+            "secondary-container": "#6cf8bb",
+            "primary": "#003ec5",
+            "on-tertiary-fixed": "#40000d",
+            "surface-bright": "#faf8ff",
+            "on-secondary": "#ffffff",
+            "surface-dim": "#d2d9f4",
+            "secondary-fixed-dim": "#4edea3",
+            "surface-tint": "#0b4de9",
+            "secondary": "#006c49",
+            "primary-container": "#1d55f0",
+            "primary-fixed": "#dce1ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "1rem",
+            "lg": "2rem",
+            "xl": "3rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1rem",
+            "gutter": "0.75rem",
+            "space-md": "0.75rem",
+            "space-sm": "0.5rem",
+            "space-xl": "1.5rem"
+          },
+          "fontFamily": {
+            "display-md": ["Plus Jakarta Sans"],
+            "label-xs": ["Plus Jakarta Sans"],
+            "body-md": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "title-md": ["Plus Jakarta Sans"],
+            "label-sm": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "display-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "800" }],
+            "label-xs": ["10px", { "lineHeight": "12px", "letterSpacing": "0.03em", "fontWeight": "700" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "title-md": ["16px", { "lineHeight": "22px", "letterSpacing": "-0.005em", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "display-lg": ["26px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "800" }]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased font-body-md min-h-screen pb-32">
+<!-- Shared Component: TopAppBar -->
+<header class="bg-surface/85 dark:bg-inverse-surface/85 backdrop-blur-md text-primary dark:text-inverse-primary border-b border-outline-variant/30 dark:border-outline/20 shadow-sm dark:shadow-none fixed top-0 left-0 w-full z-40 flex justify-between items-center px-margin h-14">
+<div class="flex items-center gap-space-sm">
+<button aria-label="Lokasi" class="flex items-center justify-center p-1.5 rounded-full hover:bg-surface-container-high dark:hover:bg-surface-variant active:scale-95 transition-transform duration-150 text-primary">
+<span class="material-symbols-outlined text-[20px]" data-icon="near_me">near_me</span>
+</button>
+<span class="text-headline-sm font-headline-sm font-bold text-on-surface dark:text-inverse-on-surface">Jakarta Selatan</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<button aria-label="Filter" class="flex items-center justify-center p-2 rounded-full hover:bg-surface-container-high dark:hover:bg-surface-variant active:scale-95 transition-transform duration-150 text-on-surface-variant">
+<span class="material-symbols-outlined text-[22px]" data-icon="tune">tune</span>
+</button>
+</div>
+</header>
+<!-- Top Gradient Navy Banner with Segmented Tab Switcher -->
+<section class="pt-16 bg-surface-container-lowest px-margin pb-4 border-b border-outline-variant/30">
+<div class="pt-2 pb-3 flex items-center justify-between">
+<div>
+<p class="text-label-sm font-label-sm text-outline uppercase tracking-wider">Perjalananmu</p>
+<h1 class="text-display-md font-display-md text-on-surface">Rencana &amp; Favorit</h1>
+</div>
+<button class="w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-high flex items-center justify-center text-on-surface-variant transition-colors">
+<span class="material-symbols-outlined text-[20px]" data-icon="notifications">notifications</span>
+</button>
+</div>
+<div class="p-1 bg-surface-container-low rounded-xl flex gap-1 border border-outline-variant/30"><button class="flex-1 py-2 px-3 rounded-lg bg-surface-container-lowest text-primary text-label-md font-label-md font-bold shadow-sm transition-all duration-200 active:scale-95 hover:scale-[1.02] flex items-center justify-center gap-1.5 cursor-pointer"><span class="material-symbols-outlined text-[16px] text-primary" data-icon="calendar_today" style="font-variation-settings: 'FILL' 1;">calendar_today</span><span class="">Jadwal Rencana (2)</span></button><button class="flex-1 py-2 px-3 rounded-lg text-on-surface-variant hover:text-on-surface text-label-md font-label-md transition-all duration-200 active:scale-95 hover:scale-[1.02] flex items-center justify-center gap-1.5 cursor-pointer"><span class="material-symbols-outlined text-[16px]" data-icon="favorite">favorite</span><span class="">Favorit (5)</span></button></div>
+</section>
+<!-- Main Canvas / Content Container -->
+<main class="px-margin mt-5 space-y-5 max-w-md mx-auto">
+<!-- Segmented Filter for Plans -->
+<div class="flex items-center gap-space-sm overflow-x-auto no-scrollbar py-0.5"><button class="h-8 px-4 rounded-full bg-primary-container text-on-primary text-label-md font-label-md shadow-sm flex items-center gap-1.5 shrink-0 transition-all duration-200 active:scale-95 hover:scale-[1.02] cursor-pointer"><span class="">Akan Datang (2)</span></button><button class="h-8 px-4 rounded-full bg-surface-container-lowest border border-outline-variant/40 text-on-surface-variant text-label-md font-label-md hover:bg-surface-container-high transition-all duration-200 active:scale-95 hover:scale-[1.02] shrink-0 cursor-pointer"><span class="">Riwayat (1)</span></button><button class="h-8 px-4 rounded-full bg-surface-container-lowest border border-outline-variant/40 text-on-surface-variant text-label-md font-label-md hover:bg-surface-container-high transition-all duration-200 active:scale-95 hover:scale-[1.02] shrink-0 cursor-pointer"><span class="">Semua</span></button></div>
+<!-- Upcoming Visit Plan Card -->
+<article class="bg-surface-container-lowest rounded-2xl border border-outline-variant/40 p-4 shadow-sm hover:shadow-md transition-shadow space-y-3.5">
+<div class="flex items-center justify-between text-body-sm pb-2.5 border-b border-outline-variant/30">
+<div class="flex items-center gap-2 text-on-surface font-semibold">
+<span class="material-symbols-outlined text-[18px] text-primary" data-icon="schedule">schedule</span>
+<span class="">Sabtu, 10 Okt • 14:00 WIB</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-label-xs font-bold">Hari Ini</span>
+</div>
+<div class="flex gap-3.5 items-start">
+<div class="relative w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-outline-variant/30">
+<img class="w-full h-full object-cover" data-alt="A warm and inviting modern coffee shop interior in Blok M Jakarta bathed in warm golden afternoon sunlight." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC3Ln4KIKf0BZ93JfQpaTbIT-KFJHFbnp59jrZRlmKJ9_Pl5KhKjY98ZpUEMXASjieKXzQsjgMSkIG7gggblVtpd-Jdjff3bqjdw4td_z5dFGjTmNmnB5rY0XlPT3Q3alDgtJlYufbpKuQs9uFJ0AjBmXzGMqyKTKZnlmy3RQyhFZU4EXuOVyGMqmNyq9ocdc6kAKBRfpHp_kSirnzcp3S3H8DS9V4pj9jUui3SF-H23OVeBU4qwdHP">
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between gap-1">
+<h3 class="text-title-md font-title-md text-on-surface line-clamp-1 font-bold">Kopi Senja Blok M</h3>
+<span class="text-label-sm font-label-sm text-outline shrink-0">1.2 km</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant line-clamp-1 mt-0.5">Jl. Mahakam No. 12, Kebayoran Baru</p>
+<div class="mt-2 flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-secondary shrink-0"></span>
+<span class="text-[11px] font-semibold text-secondary">Lengang (32% Kapasitas)</span>
+</div>
+</div>
+</div>
+<div class="bg-surface-container-low rounded-xl px-3 py-2 flex items-start gap-2 text-on-surface-variant text-body-sm">
+<span class="material-symbols-outlined text-[16px] text-outline mt-0.5 shrink-0" data-icon="edit_note">edit_note</span>
+<p class="italic text-body-sm">"Nugas skripsi bareng Rendy, bawa charger laptop"</p>
+</div>
+<div class="pt-2 flex items-center justify-between gap-2"><button class="flex-1 h-9 rounded-xl bg-primary text-on-primary text-label-md font-label-md font-semibold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 hover:scale-[1.02] transition-all duration-200 cursor-pointer"><span class="material-symbols-outlined text-[16px]" data-icon="explore">explore</span><span class="">Rute Cepat</span></button><button class="h-9 px-3 rounded-xl bg-surface-container text-on-surface-variant hover:text-primary text-label-sm font-label-sm font-semibold flex items-center justify-center gap-1 active:scale-95 hover:scale-[1.02] transition-all duration-200 cursor-pointer"><span class="material-symbols-outlined text-[16px]" data-icon="event">event</span><span class="">Kalender</span></button><button class="w-9 h-9 rounded-xl bg-surface-container hover:text-error text-outline flex items-center justify-center active:scale-95 hover:scale-[1.02] transition-all duration-200 cursor-pointer" title="Hapus Jadwal"><span class="material-symbols-outlined text-[16px]" data-icon="delete">delete</span></button></div>
+</article>
+<!-- Additional Plan Placeholder Preview (Second Item) -->
+<div class="bg-surface-container-lowest/80 backdrop-blur-md rounded-2xl border border-outline-variant/30 p-3.5 flex items-center justify-between opacity-90 hover:opacity-100 hover:shadow-md transition-all duration-200 cursor-pointer active:scale-95 hover:scale-[1.01]"><div class="flex items-center gap-3"><div class="w-12 h-12 rounded-xl bg-surface-container flex flex-col items-center justify-center text-primary font-bold"><span class="text-label-xs font-label-xs uppercase">Ming</span><span class="text-title-md font-title-md leading-none">11</span></div><div><h4 class="text-title-md font-title-md text-on-surface">Gramedia Matraman Café</h4><p class="text-label-sm font-label-sm text-outline">16:30 WIB • Baca Buku &amp; Ngopi</p></div></div><span class="material-symbols-outlined text-outline-variant" data-icon="chevron_right">chevron_right</span></div>
+<!-- Date & Time Picker Interactive Widget / Bottom Sheet Preview -->
+<section class="bg-surface-container-lowest rounded-2xl border border-outline-variant/40 p-4 shadow-sm space-y-4">
+<div class="flex items-center justify-between pb-1 border-b border-outline-variant/20">
+<div>
+<h2 class="text-title-md font-title-md text-on-surface font-bold">Jadwalkan Kunjungan Baru</h2>
+<p class="text-label-xs font-label-xs text-on-surface-variant">Pilih waktu terbaik untuk menghindari keramaian</p>
+</div>
+<span class="material-symbols-outlined text-outline text-[20px]" data-icon="event_available">event_available</span>
+</div>
+<div>
+<div class="flex items-center justify-between mb-2">
+<span class="text-label-sm font-label-sm text-on-surface font-bold">Pilih Tanggal</span>
+<span class="text-label-xs font-label-xs text-primary font-bold">Oktober 2024</span>
+</div>
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"><div class="flex flex-col items-center justify-center min-w-[52px] h-16 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface-variant shrink-0 cursor-pointer hover:border-primary active:scale-95 hover:scale-[1.04] transition-all duration-200"><span class="text-label-xs font-label-xs">Jum</span><span class="text-headline-sm font-headline-sm font-bold my-0.5">09</span><span class="text-[9px] text-outline font-semibold">Okt</span></div><div class="flex flex-col items-center justify-center min-w-[52px] h-16 rounded-xl bg-primary text-on-primary shrink-0 shadow-sm cursor-pointer active:scale-95 hover:scale-[1.04] transition-all duration-200"><span class="text-label-xs font-label-xs text-white/80">Sab</span><span class="text-headline-sm font-headline-sm font-extrabold my-0.5">10</span><span class="text-[9px] font-bold text-white uppercase">Okt</span></div><div class="flex flex-col items-center justify-center min-w-[52px] h-16 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface-variant shrink-0 cursor-pointer hover:border-primary active:scale-95 hover:scale-[1.04] transition-all duration-200"><span class="text-label-xs font-label-xs">Min</span><span class="text-headline-sm font-headline-sm font-bold my-0.5">11</span><span class="text-[9px] text-outline font-semibold">Okt</span></div><div class="flex flex-col items-center justify-center min-w-[52px] h-16 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface-variant shrink-0 cursor-pointer hover:border-primary active:scale-95 hover:scale-[1.04] transition-all duration-200"><span class="text-label-xs font-label-xs">Sen</span><span class="text-headline-sm font-headline-sm font-bold my-0.5">12</span><span class="text-[9px] text-outline font-semibold">Okt</span></div><div class="flex flex-col items-center justify-center min-w-[52px] h-16 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface-variant shrink-0 cursor-pointer hover:border-primary active:scale-95 hover:scale-[1.04] transition-all duration-200"><span class="text-label-xs font-label-xs">Sel</span><span class="text-headline-sm font-headline-sm font-bold my-0.5">13</span><span class="text-[9px] text-outline font-semibold">Okt</span></div><div class="flex flex-col items-center justify-center min-w-[52px] h-16 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface-variant shrink-0 cursor-pointer hover:border-primary active:scale-95 hover:scale-[1.04] transition-all duration-200"><span class="text-label-xs font-label-xs">Rab</span><span class="text-headline-sm font-headline-sm font-bold my-0.5">14</span><span class="text-[9px] text-outline font-semibold">Okt</span></div></div>
+</div>
+<div>
+<div class="flex items-center justify-between mb-2">
+<span class="text-label-sm font-label-sm text-on-surface font-bold">Jam Kedatangan</span>
+<span class="text-label-xs font-label-xs text-secondary font-bold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span> Prediksi Lengang
+</span>
+</div>
+<div class="grid grid-cols-3 gap-2"><button class="py-2 px-3 rounded-xl bg-surface-container-low border border-outline-variant/40 text-on-surface text-label-md font-label-md text-center hover:bg-surface-container active:scale-95 hover:scale-[1.02] transition-all duration-200 cursor-pointer">09:00</button><button class="py-2 px-3 rounded-xl bg-surface-container-low border border-outline-variant/40 text-on-surface text-label-md font-label-md text-center hover:bg-surface-container active:scale-95 hover:scale-[1.02] transition-all duration-200 cursor-pointer">09:30</button><button class="py-2 px-3 rounded-xl bg-surface-container-low border border-outline-variant/40 text-on-surface text-label-md font-label-md text-center hover:bg-surface-container active:scale-95 hover:scale-[1.02] transition-all duration-200 cursor-pointer">10:00</button><button class="py-2 px-3 rounded-xl bg-primary text-on-primary font-bold text-label-md font-label-md text-center shadow-sm flex items-center justify-center gap-1 active:scale-95 hover:scale-[1.02] transition-all duration-200 cursor-pointer"><span class="material-symbols-outlined text-[14px]" data-icon="check">check</span><span class="">14:00</span></button><button class="py-2 px-3 rounded-xl bg-surface-container-low border border-outline-variant/40 text-on-surface text-label-md font-label-md text-center hover:bg-surface-container active:scale-95 hover:scale-[1.02] transition-all duration-200 cursor-pointer">16:00</button><button class="py-2 px-3 rounded-xl bg-surface-container-low border border-outline-variant/40 text-on-surface text-label-md font-label-md text-center hover:bg-surface-container active:scale-95 hover:scale-[1.02] transition-all duration-200 cursor-pointer">21:00</button></div>
+</div>
+<div>
+<label class="block text-label-sm font-label-sm text-on-surface font-bold mb-1.5" for="plan-notes">
+Catatan Rencana
+</label>
+<div class="relative">
+<textarea class="w-full bg-surface-container-low border border-outline-variant/40 rounded-xl p-3 text-body-sm font-body-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all resize-none" id="plan-notes" placeholder="Tambahkan catatan rencana nugas / hangout..." rows="2"></textarea>
+</div>
+</div>
+<button class="w-full h-11 rounded-xl bg-primary hover:bg-primary-container text-on-primary text-label-md font-label-md font-bold flex items-center justify-center gap-2 shadow-sm active:scale-95 hover:scale-[1.02] transition-all duration-200 cursor-pointer"><span class="material-symbols-outlined text-[18px]" data-icon="bookmark_add">bookmark_add</span><span class="">Simpan Jadwal Rencana</span></button>
+</section>
+</main>
+<!-- Shared Component: BottomNavBar -->
+<nav class="bg-surface-container-lowest/80 dark:bg-inverse-surface/80 backdrop-blur-md rounded-full mx-margin mb-4 border border-outline-variant/40 dark:border-outline/30 shadow-lg dark:shadow-none fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-margin pb-safe h-16">
+<!-- Tab 1: Jelajah (Inactive) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-outline-variant px-5 py-2 hover:text-primary dark:hover:text-inverse-primary active:scale-95 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="explore">explore</span>
+<span class="text-label-xs font-label-xs mt-0.5">Jelajah</span>
+</a>
+<!-- Tab 2: Rencana (Active - The Primary Intent of this Screen) -->
+<a class="flex flex-col items-center justify-center bg-primary-container dark:bg-primary text-on-primary rounded-full px-5 py-2 active:scale-95 transition-transform duration-150 shadow-sm" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="bookmark" style="font-variation-settings: 'FILL' 1;">bookmark</span>
+<span class="text-label-xs font-label-xs mt-0.5 font-bold">Rencana</span>
+</a>
+<!-- Tab 3: Kelola (Inactive) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-outline-variant px-5 py-2 hover:text-primary dark:hover:text-inverse-primary active:scale-95 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="storefront">storefront</span>
+<span class="text-label-xs font-label-xs mt-0.5">Kelola</span>
+</a>
+</nav>
+
+
+
+
+</body></html>

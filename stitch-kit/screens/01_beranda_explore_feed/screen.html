@@ -1,0 +1,307 @@
+<!DOCTYPE html><html lang="id" style=""><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>CocokIn - Home Discovery</title>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<!-- Google Fonts: Plus Jakarta Sans -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-container": "#ffdbdc",
+            "on-primary-fixed-variant": "#0038b6",
+            "on-secondary-fixed-variant": "#005236",
+            "inverse-on-surface": "#eef0ff",
+            "on-primary-container": "#dee2ff",
+            "on-primary": "#ffffff",
+            "inverse-primary": "#b7c4ff",
+            "on-tertiary-fixed-variant": "#92002a",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-low": "#f2f3ff",
+            "on-primary-fixed": "#001552",
+            "surface-container-highest": "#dae2fd",
+            "tertiary": "#9e002e",
+            "error-container": "#ffdad6",
+            "background": "#faf8ff",
+            "on-error-container": "#93000a",
+            "on-secondary-container": "#00714d",
+            "outline-variant": "#c3c5d8",
+            "primary-fixed-dim": "#b7c4ff",
+            "on-tertiary": "#ffffff",
+            "outline": "#747687",
+            "tertiary-fixed": "#ffdadb",
+            "tertiary-fixed-dim": "#ffb2b7",
+            "on-secondary-fixed": "#002113",
+            "surface-container": "#eaedff",
+            "on-surface": "#131b2e",
+            "on-background": "#131b2e",
+            "secondary-fixed": "#6ffbbe",
+            "inverse-surface": "#283044",
+            "surface-container-high": "#e2e7ff",
+            "tertiary-container": "#c61841",
+            "on-surface-variant": "#434655",
+            "surface-variant": "#dae2fd",
+            "error": "#ba1a1a",
+            "surface": "#faf8ff",
+            "on-error": "#ffffff",
+            "secondary-container": "#6cf8bb",
+            "primary": "#003ec5",
+            "on-tertiary-fixed": "#40000d",
+            "surface-bright": "#faf8ff",
+            "on-secondary": "#ffffff",
+            "surface-dim": "#d2d9f4",
+            "secondary-fixed-dim": "#4edea3",
+            "surface-tint": "#0b4de9",
+            "secondary": "#006c49",
+            "primary-container": "#1d55f0",
+            "primary-fixed": "#dce1ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "1rem",
+            "lg": "2rem",
+            "xl": "3rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1rem",
+            "gutter": "0.75rem",
+            "space-md": "0.75rem",
+            "space-sm": "0.5rem",
+            "space-xl": "1.5rem"
+          },
+          "fontFamily": {
+            "display-md": ["Plus Jakarta Sans"],
+            "label-xs": ["Plus Jakarta Sans"],
+            "body-md": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "title-md": ["Plus Jakarta Sans"],
+            "label-sm": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "display-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "800" }],
+            "label-xs": ["10px", { "lineHeight": "12px", "letterSpacing": "0.03em", "fontWeight": "700" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "title-md": ["16px", { "lineHeight": "22px", "letterSpacing": "-0.005em", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "display-lg": ["26px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "800" }]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low text-on-surface antialiased flex justify-center min-h-screen">
+<!-- Mobile Viewport Canvas Container: 412px target width -->
+<main class="w-full max-w-[412px] min-h-screen bg-background relative pb-28 shadow-2xl flex flex-col overflow-x-hidden">
+<!-- Top Gradient Header Area -->
+<header class="relative bg-surface-container-lowest/90 backdrop-blur-md pt-4 pb-5 px-margin border-b border-outline-variant/30 sticky top-0 z-40 animate-blur-in transition-all duration-300">
+<div class="flex items-center justify-between gap-2 mb-4"><button class="tactile-pop flex items-center gap-1.5 bg-surface-container-low px-3 py-1.5 rounded-full border border-outline-variant/40 shadow-sm cursor-pointer" type="button">
+    <span class="material-symbols-outlined text-sm leading-none text-primary" data-icon="near_me">near_me</span>
+    <span class="font-label-md text-label-md text-on-surface font-semibold">Blok M, Jakarta Selatan</span>
+    <span class="material-symbols-outlined text-xs leading-none text-on-surface-variant transition-transform group-hover:rotate-180" data-icon="expand_more">expand_more</span>
+  </button>
+  <span class="font-headline-sm text-headline-sm text-primary font-extrabold tracking-tight hover:scale-105 transition-transform cursor-pointer select-none">CocokIn</span></div>
+<div class="mb-3.5">
+  <h1 class="font-headline-sm text-headline-sm text-on-surface font-bold leading-tight">
+    Temukan tempat cocok hari ini
+  </h1>
+</div>
+<div class="flex items-center gap-2"><div class="relative flex-1 flex items-center bg-surface-container-low rounded-full h-11 px-4 border border-outline-variant/40 transition-all duration-200 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 focus-within:bg-surface-container-lowest shadow-sm">
+    <span class="material-symbols-outlined text-outline font-normal text-lg mr-2 transition-colors" data-icon="search">search</span>
+    <input class="w-full bg-transparent border-none p-0 text-on-surface placeholder:text-outline font-body-md text-body-md focus:ring-0 focus:outline-none" placeholder="Cari cafe, coworking, resto..." type="text">
+  </div>
+  <button class="tactile-pop w-11 h-11 rounded-full bg-surface-container-low hover:bg-surface-container-high border border-outline-variant/40 flex items-center justify-center text-on-surface flex-shrink-0 shadow-sm cursor-pointer" type="button" aria-label="Filter">
+    <span class="material-symbols-outlined text-lg" data-icon="tune">tune</span>
+  </button></div>
+<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar mt-3"><span class="font-label-xs text-label-xs text-on-surface-variant uppercase tracking-wider font-semibold whitespace-nowrap mr-1 select-none">Tren:</span>
+  <button class="tactile-chip bg-surface-container-low text-on-surface-variant hover:text-primary hover:bg-surface-container-high px-3 py-1 rounded-full font-label-sm text-label-sm border border-outline-variant/30 whitespace-nowrap shadow-sm">
+    Kopi Susu
+  </button>
+  <button class="tactile-chip bg-surface-container-low text-on-surface-variant hover:text-primary hover:bg-surface-container-high px-3 py-1 rounded-full font-label-sm text-label-sm border border-outline-variant/30 whitespace-nowrap shadow-sm">
+    Senopati
+  </button>
+  <button class="tactile-chip bg-surface-container-low text-on-surface-variant hover:text-primary hover:bg-surface-container-high px-3 py-1 rounded-full font-label-sm text-label-sm border border-outline-variant/30 whitespace-nowrap shadow-sm">
+    Outdoor
+  </button>
+  <button class="tactile-chip bg-surface-container-low text-on-surface-variant hover:text-primary hover:bg-surface-container-high px-3 py-1 rounded-full font-label-sm text-label-sm border border-outline-variant/30 whitespace-nowrap shadow-sm">
+    Live Music
+  </button></div>
+</header>
+<!-- Quick Scenario Presets Section (1-Tap Scenarios) -->
+<section class="mt-5 px-margin">
+<div class="flex items-center justify-between mb-2.5">
+  <h2 class="font-title-md text-title-md text-on-surface font-bold tracking-tight">Mood &amp; Kebutuhan</h2>
+  <button class="font-label-sm text-label-sm text-primary font-semibold hover:underline">Ubah</button>
+</div>
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 -mx-margin px-margin"><button class="tactile-chip bg-primary text-on-primary px-4 py-1.5 rounded-full font-label-md text-label-md font-semibold flex-shrink-0 shadow-md shadow-primary/25">
+    WFC Santai
+  </button>
+  <button class="tactile-chip bg-surface-container-lowest text-on-surface-variant border border-outline-variant/40 px-4 py-1.5 rounded-full font-label-md text-label-md font-medium flex-shrink-0 hover:bg-surface-container-low hover:text-on-surface shadow-sm">
+    Date Syahdu
+  </button>
+  <button class="tactile-chip bg-surface-container-lowest text-on-surface-variant border border-outline-variant/40 px-4 py-1.5 rounded-full font-label-md text-label-md font-medium flex-shrink-0 hover:bg-surface-container-low hover:text-on-surface shadow-sm">
+    Nongkrong
+  </button>
+  <button class="tactile-chip bg-surface-container-lowest text-on-surface-variant border border-outline-variant/40 px-4 py-1.5 rounded-full font-label-md text-label-md font-medium flex-shrink-0 hover:bg-surface-container-low hover:text-on-surface shadow-sm">
+    Healing Adem
+  </button>
+  <button class="tactile-chip bg-surface-container-lowest text-on-surface-variant border border-outline-variant/40 px-4 py-1.5 rounded-full font-label-md text-label-md font-medium flex-shrink-0 hover:bg-surface-container-low hover:text-on-surface shadow-sm">
+    Keluarga
+  </button></div>
+</section>
+<!-- Feed & Smart Match Recommendation Header -->
+<section class="mt-6 px-margin flex items-center justify-between">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-extrabold tracking-tight">Rekomendasi untukmu</h3>
+<p class="font-label-xs text-label-xs text-on-surface-variant font-medium mt-0.5">14 tempat cocok dengan preferensimu</p>
+</div>
+<!-- Sorting Selector -->
+<button class="tactile-pop flex items-center gap-1 bg-surface-container-lowest hover:bg-surface-container-low px-3 py-1.5 rounded-full border border-outline-variant/40 shadow-sm cursor-pointer">
+<span class="font-label-sm text-label-sm text-on-surface font-bold">Paling cocok</span>
+<span class="material-symbols-outlined text-sm leading-none text-on-surface-variant" data-icon="expand_more">expand_more</span>
+</button>
+</section>
+<!-- Cards Stream Container -->
+<section class="mt-3.5 px-margin space-y-4">
+<!-- Place Card 1 -->
+<article class="interactive-card bg-surface-container-lowest rounded-2xl border border-outline-variant/30 overflow-hidden shadow-sm cursor-pointer">
+  <div class="relative w-full h-44 overflow-hidden">
+    <img class="w-full h-full object-cover" data-alt="A modern Jakarta coffee shop interior featuring warm Scandinavian wooden furniture, ambient morning sunlight through floor-to-ceiling glass windows, hanging lush indoor plants, and cozy work corners with laptop setups in deep navy and warm cream tones with bright editorial clarity." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDnIwYeUVQoPRPo8VyFlW_4NKY6jXvDrtfGpdcGUlIUceRg1yCCYi2JlkktRZ8CS47GSDVOht43LGLQLm0K8buZNZ39RJ3uIz2UWTCIJno5oB3ulejCCrbsBZrO7z-pBNQd_ETlYr7uKhqdEfp8jfGDcFvFtwynQb-8A9wiCVhBREMC_6w-kbB_5bl0uAYIYsgmf0KKw0VJTmarxydhCXbceeO8oE9wHIIUQa-sFHCa_-_xjDalUbh7">
+    <div class="absolute top-3 left-3 flex items-center gap-1.5">
+      <span class="bg-secondary-fixed text-on-secondary-fixed font-label-xs text-label-xs font-bold px-2.5 py-1 rounded-full shadow-sm">
+        ✨ 94% Cocok
+      </span>
+      <span class="bg-white/90 backdrop-blur-sm text-emerald-800 font-label-xs text-label-xs font-semibold px-2 py-1 rounded-full flex items-center gap-1 shadow-sm">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+        Sepi
+      </span>
+    </div>
+    <button class="tactile-pop absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 backdrop-blur-md flex items-center justify-center text-on-surface hover:text-tertiary shadow-sm cursor-pointer">
+      <span class="material-symbols-outlined text-base" data-icon="favorite">favorite</span>
+    </button>
+  </div>
+  <div class="p-4">
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <div class="flex items-center gap-1.5">
+          <h4 class="font-title-md text-title-md font-bold text-on-surface">Kopi Senja Blok M</h4>
+          <span class="material-symbols-outlined text-primary text-base" data-icon="verified" data-weight="fill" style="font-variation-settings: 'FILL' 1;">verified</span>
+        </div>
+        <p class="text-body-sm text-on-surface-variant mt-0.5">
+          Cafe • Blok M • <span class="font-medium text-primary">1.2 km</span>
+        </p>
+      </div>
+      <div class="flex items-center gap-1 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200/60">
+        <span class="material-symbols-outlined text-amber-500 text-sm leading-none" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+        <span class="font-label-sm text-label-sm font-bold text-amber-900">4.7</span>
+      </div>
+    </div>
+    <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-surface-container">
+      <span class="font-label-sm text-label-sm text-on-surface font-semibold">Rp25rb – Rp65rb</span>
+      <div class="flex items-center gap-1.5 text-on-surface-variant font-label-xs text-label-xs">
+        <span class="bg-surface-container-low px-2 py-0.5 rounded-full">Tenang</span>
+        <span class="bg-surface-container-low px-2 py-0.5 rounded-full">Colokan</span>
+        <span class="bg-surface-container-low px-2 py-0.5 rounded-full">WiFi</span>
+      </div>
+    </div>
+  </div>
+</article>
+<!-- Place Card 2 -->
+<article class="interactive-card bg-surface-container-lowest rounded-2xl border border-outline-variant/30 overflow-hidden shadow-sm cursor-pointer">
+  <div class="relative w-full h-44 overflow-hidden">
+    <img class="w-full h-full object-cover" data-alt="A trendy urban workspace and artisan cafe in Blok M Jakarta with exposed brick walls, sleek industrial design, individual ergonomic desk pods with electrical plugs, barista espresso station, and bright atmospheric light fixtures." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBecFk-FdC7HWfIUM1rpOPsksVZacsVkkPoP-M4pOWUxGSNfN2-hwuL9NNLLUg82NkwyakFX33mzXZivaXwL4WFT5bm390xrW42Q8hcSzk-fxpO6QJ-bqj8iYAeOGyRlCjghlfuRdjz9wsmuUSRDtgDwuyjQ9y_wh8rbjLCo99PTFz0lj_gdpXXAsNsRyLUsXnmCXwF14BUIkDS_pIMbUxGYQp6t0_vvjmZjSH75zTsW6wVOT5KFNSp">
+    <div class="absolute top-3 left-3 flex items-center gap-1.5">
+      <span class="bg-secondary-fixed text-on-secondary-fixed font-label-xs text-label-xs font-bold px-2.5 py-1 rounded-full shadow-sm">
+        ✨ 89% Cocok
+      </span>
+      <span class="bg-white/90 backdrop-blur-sm text-amber-900 font-label-xs text-label-xs font-semibold px-2 py-1 rounded-full flex items-center gap-1 shadow-sm">
+        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+        Sedang
+      </span>
+    </div>
+    <button class="tactile-pop absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 backdrop-blur-md flex items-center justify-center text-on-surface hover:text-tertiary shadow-sm cursor-pointer">
+      <span class="material-symbols-outlined text-base" data-icon="favorite">favorite</span>
+    </button>
+  </div>
+  <div class="p-4">
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <div class="flex items-center gap-1.5">
+          <h4 class="font-title-md text-title-md font-bold text-on-surface">Work &amp; Brew Melawai</h4>
+          <span class="material-symbols-outlined text-primary text-base" data-icon="verified" data-weight="fill" style="font-variation-settings: 'FILL' 1;">verified</span>
+        </div>
+        <p class="text-body-sm text-on-surface-variant mt-0.5">
+          Cafe • Melawai • <span class="font-medium text-primary">0.8 km</span>
+        </p>
+      </div>
+      <div class="flex items-center gap-1 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200/60">
+        <span class="material-symbols-outlined text-amber-500 text-sm leading-none" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+        <span class="font-label-sm text-label-sm font-bold text-amber-900">4.8</span>
+      </div>
+    </div>
+    <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-surface-container">
+      <span class="font-label-sm text-label-sm text-on-surface font-semibold">Rp30rb – Rp75rb</span>
+      <div class="flex items-center gap-1.5 text-on-surface-variant font-label-xs text-label-xs">
+        <span class="bg-surface-container-low px-2 py-0.5 rounded-full">Colokan</span>
+        <span class="bg-surface-container-low px-2 py-0.5 rounded-full">WiFi</span>
+        <span class="bg-surface-container-low px-2 py-0.5 rounded-full">AC</span>
+      </div>
+    </div>
+  </div>
+</article>
+</section>
+<!-- Shared Component: Bottom Navigation Bar -->
+<!-- Formulated explicitly following Shared Component JSON tokens & guidelines -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-margin pb-safe bg-surface-container-lowest/80 dark:bg-inverse-surface/80 backdrop-blur-md rounded-full mx-margin mb-4 border border-outline-variant/40 dark:border-outline/30 shadow-lg dark:shadow-none max-w-[calc(412px-2rem)] left-1/2 -translate-x-1/2"><!-- Destination 1: Jelajah (Active) -->
+<a class="tactile-pop flex flex-col items-center justify-center bg-primary-container dark:bg-primary text-on-primary rounded-full px-5 py-2 shadow-md shadow-primary/20" href="#">
+  <span class="material-symbols-outlined text-xl leading-none" data-icon="explore">explore</span>
+  <span class="font-label-xs text-label-xs mt-0.5 font-semibold">Jelajah</span>
+</a>
+<!-- Destination 2: Rencana -->
+<a class="tactile-pop relative flex flex-col items-center justify-center text-on-surface-variant dark:text-outline-variant px-5 py-2 hover:text-primary dark:hover:text-inverse-primary rounded-full transition-colors" href="#">
+  <div class="relative">
+    <span class="material-symbols-outlined text-xl leading-none" data-icon="bookmark">bookmark</span>
+    <span class="absolute -top-1 -right-1.5 w-4 h-4 bg-tertiary text-on-tertiary rounded-full font-label-xs text-label-xs flex items-center justify-center font-bold shadow-sm">
+      2
+    </span>
+  </div>
+  <span class="font-label-xs text-label-xs mt-0.5 font-semibold">Rencana</span>
+</a>
+<!-- Destination 3: Kelola -->
+<a class="tactile-pop relative flex flex-col items-center justify-center text-on-surface-variant dark:text-outline-variant px-5 py-2 hover:text-primary dark:hover:text-inverse-primary rounded-full transition-colors" href="#">
+  <div class="relative">
+    <span class="material-symbols-outlined text-xl leading-none" data-icon="storefront">storefront</span>
+    <span class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-primary rounded-full border-2 border-surface-container-lowest shadow-sm"></span>
+  </div>
+  <span class="font-label-xs text-label-xs mt-0.5 font-semibold">Kelola</span>
+</a></nav>
+</main>
+
+
+</body></html>
