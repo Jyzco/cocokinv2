@@ -304,7 +304,7 @@ svg.i {
   color: var(--muted);
 }
 
-.sec {
+.sec:not(.btn) {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -312,11 +312,11 @@ svg.i {
   gap: 12px;
 }
 
-.sec h2 {
+.sec:not(.btn) h2 {
   font-size: 30px;
 }
 
-.sec span {
+.sec:not(.btn) span {
   color: var(--muted);
   font-size: 12px;
 }
@@ -1187,6 +1187,7 @@ svg.i {
 
 .cta {
   display: flex;
+  align-items: center;
   gap: 10px;
   margin-top: 18px;
 }
@@ -1200,6 +1201,7 @@ svg.i {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  line-height: 1.15;
 }
 
 .btn.pri {
