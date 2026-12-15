@@ -188,7 +188,7 @@ export const FILTER_PRESETS: FilterPreset[] = [
 ];
 
 export const BUDGET_RANGE = { min: 10_000, max: 500_000, step: 5_000 };
-export const DISTANCE_RANGE = { min: 1, max: 30, step: 1 };
+export const DISTANCE_RANGE = { min: 1, max: 45, step: 1 };
 
 export const DEFAULT_PREFERENCE: UserPreference = {
   activity: null,

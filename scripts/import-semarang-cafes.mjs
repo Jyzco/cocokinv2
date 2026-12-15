@@ -11,20 +11,38 @@ const PROJECT_ROOT = path.resolve(__dirname, "..");
 const DEFAULT_INPUT_DIR = "C:\\Users\\jaydu\\tools\\google-maps-scraper-kit\\outputs\\semarang-cafes";
 const OUT_JSON_PATH = path.join(PROJECT_ROOT, "src", "data", "semarang-cafes.json");
 const DB_PATH = path.join(PROJECT_ROOT, "data", "cocokin.db");
-const TARGET_COUNT = 300;
+const BASELINE_CAFE_FILES = new Set([
+  "zone1-tembalang.json",
+  "zone2-semarang-tengah.json",
+  "zone3-kota-lama-barat-timur.json",
+  "zone4-selatan-atas.json",
+]);
+const BASELINE_TARGET_COUNT = 300;
+const NEW_TARGET_COUNT = 340;
 
 const SEMARANG_BOUNDS = {
-  minLat: -7.13,
-  maxLat: -6.92,
-  minLng: 110.28,
-  maxLng: 110.52,
+  minLat: -7.32,
+  maxLat: -6.82,
+  minLng: 110.14,
+  maxLng: 110.72,
 };
 
+const NON_PLACE_EXCLUDE_RE =
+  /hospital|rumah sakit|puskesmas|klinik|apotek|pharmacy|bank|atm\b|gas station|spbu|pertamina|school|sekolah|university|universitas|kampus|hotel|resort|hostel|guest house|homestay|supermarket|minimarket|indomaret|alfamart|barbershop|salon|bengkel|auto repair|car wash|laundry|real estate|travel agency|tour operator|government|kantor|dealer|toko bangunan|hardware store|furniture/i;
+const RELIGIOUS_RE = /mosque|masjid|church|gereja|chapel|musholla/i;
+const TOURIST_RELIGIOUS_ALLOW_RE = /tourist attraction|tempat wisata|museum|historical|landmark|heritage|cagar budaya|wisata religi/i;
+const CLOSED_RE = /permanently closed|tutup permanen/i;
+
+const REKREASI_RE =
+  /water\s*park|waterpark|kolam renang|swimming pool|amusement|theme park|taman hiburan|playground|zoo|kebun binatang|safari|bowling|karaoke|cinema|bioskop|arcade|billiard|go-?kart|paintball|outbound|outbond|camping|glamping|recreation|sport\s*center|padel|futsal|golf|mini golf/i;
+const WISATA_RE =
+  /tourist attraction|tempat wisata|objek wisata|wisata|museum|historic|historical|landmark|heritage|cagar budaya|monument|monumen|tugu\b|waterfall|air terjun|curug|beach|pantai|lake|danau|waduk|rawa|hill|bukit|mountain|gunung|forest|hutan|park\b|taman|botanical|kebun|nature preserve|desa wisata|scenic|observation|temple|klenteng|vihara|candi|shrine|goa\b|gua\b/i;
+const NONGKRONG_RE =
+  /angkringan|warkop|warung kopi|rooftop|bar\b|lounge|pub\b|nightclub|beer|food court|pujasera|coworking|creative space|community center|tea house|bubble tea|boba|gelato|ice cream|dessert|snack bar|kue|martabak|roti bakar|kopi keliling|kedai susu/i;
+const MAKAN_RE =
+  /restaurant|restoran|rumah makan|warung makan|warung\b|diner|eatery|bistro|seafood|steak|grill|bbq|bakmi|mie\b|noodle|soto|bakso|sate|ayam|bebek|penyet|padang|sunda|jawa|chinese|japanese|sushi|ramen|korean|thai|italian|pizza|pasta|burger|dimsum|gudeg|pecel|nasi|lumpia|tahu gimbal|swike|buffet|all you can eat|culinary|kuliner|ikan bakar|iga|rawon|sop\b/i;
 const CAFE_INCLUDE_RE =
   /cafe|kafe|coffee|kopi|kedai|roaster|espresso|bistro|warkop|matcha|tea house|pastry|bakery|dessert|gelato|coworking/i;
-const NON_CAFE_EXCLUDE_RE =
-  /hospital|rumah sakit|puskesmas|klinik|apotek|bank|atm\b|mosque|masjid|church|gereja|gas station|spbu|pertamina|school|sekolah|university|universitas|kampus|hotel|hostel|guest house|homestay|supermarket|minimarket|indomaret|alfamart|barbershop|salon|bengkel|laundry|pharmacy/i;
-const CLOSED_RE = /permanently closed|tutup permanen/i;
 
 const EXISTING_CURATED_NAMES = new Set([
   "spiegel bar & bistro",
@@ -162,7 +180,7 @@ const AREA_RULES = [
   {
     area: "Pedurungan",
     coords: { lat: -7.002, lng: 110.47 },
-    keywords: ["pedurungan", "tlogosari", "palebon", "gemah", "kalicari", "majapahit", "fatmawati", "wolter monginsidi", "supriyadi"],
+    keywords: ["pedurungan", "tlogosari", "palebon", "gemah", "kalicari", "majapahit", "fatmawati", "wolter monginsidi", "supriyadi", "plamongan", "penggaron"],
   },
   {
     area: "Gayamsari",
@@ -172,27 +190,52 @@ const AREA_RULES = [
   {
     area: "Ngaliyan",
     coords: { lat: -7.0, lng: 110.345 },
-    keywords: ["ngaliyan", "beringin", "gondoriyo", "kalipancur", "tambakaji", "wates"],
+    keywords: ["ngaliyan", "beringin", "bringin", "gondoriyo", "kalipancur", "tambakaji", "wates", "podorejo", "purwoyoso", "prof hamka", "hamka"],
   },
   {
     area: "Gunungpati",
     coords: { lat: -7.068, lng: 110.388 },
-    keywords: ["gunungpati", "sekaran", "unnes", "patemon", "sukorejo", "pongangan"],
+    keywords: ["gunungpati", "sekaran", "unnes", "patemon", "sukorejo", "pongangan", "nongkosawit", "kalisegoro", "mangunsari", "cepoko", "jatirejo", "sadeng", "kandri", "goa kreo", "gua kreo"],
   },
   {
     area: "Genuk",
     coords: { lat: -6.968, lng: 110.475 },
-    keywords: ["genuk", "banjardowo", "gebangsari", "karangroto"],
+    keywords: ["genuk", "banjardowo", "gebangsari", "karangroto", "terboyo", "trimulyo", "bangetayu"],
   },
   {
     area: "Mijen",
     coords: { lat: -7.055, lng: 110.325 },
-    keywords: ["mijen", "bsb", "kedungpane", "jatisari", "cangkiran"],
+    keywords: ["mijen", "bsb", "kedungpane", "jatisari", "cangkiran", "ngadirgo", "bubakan", "wonoplumbon", "tambangan", "karangmalang"],
   },
   {
     area: "Tugu",
     coords: { lat: -6.972, lng: 110.345 },
-    keywords: ["tugu", "mangkang", "tugurejo", "karanganyar tugu"],
+    keywords: ["tugu", "mangkang", "tugurejo", "karanganyar tugu", "jerakah", "randugarut"],
+  },
+  {
+    area: "Ungaran",
+    coords: { lat: -7.139, lng: 110.405 },
+    keywords: ["ungaran", "nyatnyono", "sidomulyo", "bandarjo", "langensari", "karangjati", "bergas", "lengkong", "susukan"],
+  },
+  {
+    area: "Bandungan",
+    coords: { lat: -7.224, lng: 110.369 },
+    keywords: ["bandungan", "gedong songo", "gedongsongo", "jimbaran", "kenteng", "jetis", "banyukuning", "sumowono"],
+  },
+  {
+    area: "Ambarawa & Bawen",
+    coords: { lat: -7.255, lng: 110.408 },
+    keywords: ["ambarawa", "bawen", "rawa pening", "rawapening", "palagan", "tuntang", "jambu", "dusun semilir", "cimory"],
+  },
+  {
+    area: "Kendal & Kaliwungu",
+    coords: { lat: -6.955, lng: 110.225 },
+    keywords: ["kendal", "kaliwungu", "brangsong", "boja", "limbangan", "pegandon", "weleri", "mororejo", "protomulyo"],
+  },
+  {
+    area: "Demak & Mranggen",
+    coords: { lat: -6.955, lng: 110.56 },
+    keywords: ["demak", "mranggen", "pucang gading", "pucanggading", "sayung", "karangawen", "bintoro", "batursari", "bandungrejo"],
   },
 ];
 
@@ -271,7 +314,7 @@ function detectArea(address, completeAddrObj, title, lat, lng) {
     }
   }
 
-  let bestArea = "Semarang Kota";
+  let bestArea = "Semarang Sekitarnya";
   let bestDist = Infinity;
   for (const rule of AREA_RULES) {
     const d = haversineKm(lat, lng, rule.coords.lat, rule.coords.lng);
@@ -280,7 +323,43 @@ function detectArea(address, completeAddrObj, title, lat, lng) {
       bestArea = rule.area;
     }
   }
-  return bestDist <= 6 ? bestArea : "Semarang Kota";
+  return bestDist <= 22 ? bestArea : "Semarang Sekitarnya";
+}
+
+function classifyCategory(primaryCat, allCats, title) {
+  const hayPrimary = String(primaryCat || "");
+  const hayTitle = String(title || "");
+  const hayAll = `${hayPrimary} ${allCats || ""} ${hayTitle}`;
+
+  if (RELIGIOUS_RE.test(hayPrimary) && !TOURIST_RELIGIOUS_ALLOW_RE.test(hayAll)) {
+    return null;
+  }
+  if (
+    NON_PLACE_EXCLUDE_RE.test(hayPrimary) &&
+    !(
+      REKREASI_RE.test(hayPrimary) ||
+      WISATA_RE.test(hayPrimary) ||
+      NONGKRONG_RE.test(hayPrimary) ||
+      CAFE_INCLUDE_RE.test(hayPrimary) ||
+      MAKAN_RE.test(hayPrimary)
+    )
+  ) {
+    return null;
+  }
+
+  if (REKREASI_RE.test(hayPrimary) || REKREASI_RE.test(hayTitle)) return "rekreasi";
+  if (WISATA_RE.test(hayPrimary) || WISATA_RE.test(hayTitle)) return "wisata";
+  if (NONGKRONG_RE.test(hayPrimary) || NONGKRONG_RE.test(hayTitle)) return "nongkrong";
+  if (CAFE_INCLUDE_RE.test(hayPrimary) || CAFE_INCLUDE_RE.test(hayTitle)) return "cafe";
+  if (MAKAN_RE.test(hayPrimary) || MAKAN_RE.test(hayTitle)) return "makan";
+
+  const hayCats = String(allCats || "");
+  if (REKREASI_RE.test(hayCats)) return "rekreasi";
+  if (WISATA_RE.test(hayCats)) return "wisata";
+  if (NONGKRONG_RE.test(hayCats)) return "nongkrong";
+  if (CAFE_INCLUDE_RE.test(hayCats)) return "cafe";
+  if (MAKAN_RE.test(hayCats)) return "makan";
+  return null;
 }
 
 function budgetLevelFromPrice(priceMax) {
@@ -290,7 +369,7 @@ function budgetLevelFromPrice(priceMax) {
   return 4;
 }
 
-function parsePriceRange(rawPriceRange, title, category, area) {
+function parsePriceRange(rawPriceRange, title, rawCategory, area, appCategory = "cafe") {
   const txt = String(rawPriceRange || "").trim();
   let priceMin = 0;
   let priceMax = 0;
@@ -338,13 +417,22 @@ function parsePriceRange(rawPriceRange, title, category, area) {
   }
 
   if (priceMax <= 0 || priceMin > priceMax || priceMax > 1_000_000) {
-    const combined = `${title} ${category}`.toLowerCase();
-    if (/warkop|angkringan|warung kopi|kaki lima/.test(combined)) {
+    const combined = `${title} ${rawCategory}`.toLowerCase();
+    if (appCategory === "wisata") {
+      priceMin = 10_000;
+      priceMax = /museum|candi|semilir|cimory|gedong songo/.test(combined) ? 50_000 : 35_000;
+    } else if (appCategory === "rekreasi") {
+      priceMin = 15_000;
+      priceMax = /waterpark|zoo|safari|outbound|glamping|golf|padel/.test(combined) ? 85_000 : 50_000;
+    } else if (/warkop|angkringan|warung kopi|kaki lima/.test(combined)) {
       priceMin = 10_000;
       priceMax = 28_000;
-    } else if (/roastery|bistro|lounge|heritage|eatery|brasserie|specialty|kitchen|artisan/.test(combined)) {
+    } else if (/steak|seafood|roastery|bistro|lounge|heritage|eatery|brasserie|specialty|kitchen|artisan|grill|all you can eat/.test(combined)) {
       priceMin = 30_000;
-      priceMax = 95_000;
+      priceMax = 100_000;
+    } else if (appCategory === "makan") {
+      priceMin = area === "Tembalang" || area === "Gunungpati" || area === "Banyumanik" ? 15_000 : 20_000;
+      priceMax = area === "Tembalang" || area === "Gunungpati" || area === "Banyumanik" ? 45_000 : 65_000;
     } else if (area === "Tembalang" || area === "Banyumanik" || area === "Gunungpati") {
       priceMin = 15_000;
       priceMax = 45_000;
@@ -475,7 +563,7 @@ function extractAboutTokens(rawAbout) {
   return enabledNames.join(" | ");
 }
 
-function inferTags(row, area, priceMax) {
+function inferTags(row, area, priceMax, appCategory = "cafe") {
   const aboutText = extractAboutTokens(row.about);
   const text = [row.title, row.category, row.categories, row.descriptions, aboutText]
     .filter(Boolean)
@@ -490,66 +578,128 @@ function inferTags(row, area, priceMax) {
   if (/wi-fi|wifi|internet/.test(aboutText) || /wifi|wfc|cowork|space|work|kopi kenangan|fore|starbucks/.test(text)) {
     facilities.add("wifi");
   }
-  if (/outdoor seating|tempat duduk di luar|outdoor|terrace|garden|rooftop|taman|halaman/.test(text)) {
+  if (
+    appCategory === "wisata" ||
+    appCategory === "rekreasi" ||
+    /outdoor seating|tempat duduk di luar|outdoor|terrace|garden|rooftop|taman|halaman|alam|kolam/.test(text)
+  ) {
     facilities.add("outdoor");
   }
-  if (/air conditioning|ac\b|indoor|ruang ber-ac/.test(text) || /bistro|roastery|modern|mall/.test(text)) {
+  if (/air conditioning|ac\b|indoor|ruang ber-ac/.test(text) || /bistro|roastery|modern|mall|museum/.test(text)) {
     facilities.add("ac");
   }
-  if (/parking|parkir/.test(aboutText) || /parkir|luas|drive/.test(text)) {
+  if (/parking|parkir/.test(aboutText) || /parkir|luas|drive/.test(text) || appCategory === "wisata" || appCategory === "rekreasi") {
     facilities.add("parkir");
   }
-  if (/musholla|musala|mushola/.test(text)) {
+  if (/musholla|musala|mushola/.test(text) || appCategory === "wisata" || appCategory === "rekreasi") {
     facilities.add("musholla");
   }
-  if (/colokan|stop kontak|laptop|working|wfc|belajar|nugas|cowork/.test(text) || area === "Tembalang") {
+  if (
+    appCategory === "cafe" &&
+    (/colokan|stop kontak|laptop|working|wfc|belajar|nugas|cowork/.test(text) || area === "Tembalang")
+  ) {
     facilities.add("colokan");
   }
 
   // Atmospheres
-  if (/quiet|tenang|sepi|syahdu|library|slow bar/.test(text)) atmospheres.add("tenang");
+  if (/quiet|tenang|sepi|syahdu|library|slow bar|alam|curug|danau/.test(text)) atmospheres.add("tenang");
   if (/cozy|nyaman|santai|casual|hangat|homey/.test(text)) atmospheres.add("cozy");
-  if (/laptop|working|wfc|study|cowork|ruang kerja|meeting/.test(text) || area === "Tembalang") {
+  if (
+    appCategory === "cafe" &&
+    (/laptop|working|wfc|study|cowork|ruang kerja|meeting/.test(text) || area === "Tembalang")
+  ) {
     atmospheres.add("work-friendly");
   }
-  if (/instagram|estetik|aesthetic|rooftop|vintage|heritage|art|photo|foto/.test(text) || area === "Kota Lama") {
+  if (
+    /instagram|estetik|aesthetic|rooftop|vintage|heritage|art|photo|foto|museum|landmark/.test(text) ||
+    area === "Kota Lama" ||
+    area === "Bandungan"
+  ) {
     atmospheres.add("instagramable");
   }
-  if (/romantic|romantis|intimate|date|bistro|wine/.test(text)) atmospheres.add("romantis");
-  if (/family|keluarga|children|kids|ramah anak/.test(text)) atmospheres.add("family-friendly");
-  if (/garden|nature|alam|taman|hijau|bukit|pemandangan|view/.test(text)) atmospheres.add("alam");
-  if (/lively|ramai|live music|hangout|nongkrong|warkop|24 jam|24 hours/.test(text)) atmospheres.add("ramai");
+  if (/romantic|romantis|intimate|date|bistro|wine|rooftop/.test(text)) atmospheres.add("romantis");
+  if (
+    /family|keluarga|children|kids|ramah anak/.test(text) ||
+    appCategory === "makan" ||
+    appCategory === "wisata" ||
+    appCategory === "rekreasi"
+  ) {
+    atmospheres.add("family-friendly");
+  }
+  if (
+    /garden|nature|alam|taman|hijau|bukit|pemandangan|view|curug|gunung|hutan|danau|pantai/.test(text) ||
+    area === "Bandungan" ||
+    area === "Ungaran" ||
+    area === "Gunungpati"
+  ) {
+    atmospheres.add("alam");
+  }
+  if (/lively|ramai|live music|hangout|nongkrong|warkop|angkringan|24 jam|24 hours|waterpark/.test(text)) {
+    atmospheres.add("ramai");
+  }
 
   // Activities
   if (atmospheres.has("work-friendly") || facilities.has("colokan")) activities.add("kerja");
-  if (area === "Tembalang" || area === "Banyumanik" || area === "Gunungpati" || /belajar|nugas|campus|kampus/.test(text)) {
+  if (
+    appCategory === "cafe" &&
+    (area === "Tembalang" || area === "Banyumanik" || area === "Gunungpati" || /belajar|nugas|campus|kampus/.test(text))
+  ) {
     activities.add("belajar");
   }
-  activities.add("nongkrong");
-  if (/bistro|kitchen|eatery|resto|food|makan|bakery|pastry|brunch|rice/.test(text) || priceMax >= 50_000) {
+  if (appCategory === "cafe" || appCategory === "nongkrong" || appCategory === "rekreasi") {
+    activities.add("nongkrong");
+  }
+  if (
+    appCategory === "makan" ||
+    /bistro|kitchen|eatery|resto|food|makan|bakery|pastry|brunch|rice|warung/.test(text) ||
+    priceMax >= 50_000
+  ) {
     activities.add("makan");
   }
   if (atmospheres.has("romantis") || atmospheres.has("instagramable")) activities.add("date");
-  if (atmospheres.has("family-friendly")) activities.add("keluarga");
-  if (atmospheres.has("alam") || atmospheres.has("tenang")) activities.add("healing");
+  if (atmospheres.has("family-friendly") || appCategory === "wisata" || appCategory === "rekreasi") {
+    activities.add("keluarga");
+  }
+  if (atmospheres.has("alam") || atmospheres.has("tenang") || appCategory === "wisata") {
+    activities.add("healing");
+  }
   if (/meeting|workspace|cowork|bistro|roastery/.test(text)) activities.add("meeting");
 
   // Guarantees: 2-4 atmospheres, 2-5 facilities, 2-4 activities
-  if (!facilities.has("wifi")) facilities.add("wifi");
-  if (!facilities.has("parkir") && facilities.size < 2) facilities.add("parkir");
-  if (facilities.size < 2) facilities.add("ac");
-  if (area === "Tembalang" && facilities.size < 4) facilities.add("colokan");
+  if (appCategory === "wisata" || appCategory === "rekreasi") {
+    if (!facilities.has("parkir")) facilities.add("parkir");
+    if (!facilities.has("outdoor")) facilities.add("outdoor");
+  } else {
+    if (!facilities.has("wifi") && appCategory === "cafe") facilities.add("wifi");
+    if (!facilities.has("parkir") && facilities.size < 2) facilities.add("parkir");
+    if (facilities.size < 2) facilities.add("ac");
+    if (area === "Tembalang" && appCategory === "cafe" && facilities.size < 4) facilities.add("colokan");
+  }
 
   if (atmospheres.size === 0) {
-    atmospheres.add("cozy");
-    atmospheres.add(area === "Tembalang" ? "work-friendly" : "ramai");
+    if (appCategory === "wisata" || appCategory === "rekreasi") {
+      atmospheres.add("alam");
+      atmospheres.add("family-friendly");
+    } else if (appCategory === "makan") {
+      atmospheres.add("cozy");
+      atmospheres.add("family-friendly");
+    } else {
+      atmospheres.add("cozy");
+      atmospheres.add(area === "Tembalang" ? "work-friendly" : "ramai");
+    }
   } else if (atmospheres.size === 1) {
-    if (!atmospheres.has("cozy")) atmospheres.add("cozy");
+    if (!atmospheres.has("cozy") && appCategory !== "wisata") atmospheres.add("cozy");
+    else if (appCategory === "wisata" || appCategory === "rekreasi") atmospheres.add("instagramable");
     else atmospheres.add("work-friendly");
   }
 
+  if (activities.size === 0) {
+    activities.add("nongkrong");
+  }
   if (activities.size < 2) {
-    activities.add(atmospheres.has("work-friendly") ? "kerja" : "makan");
+    if (appCategory === "wisata" || appCategory === "rekreasi") activities.add("healing");
+    else if (appCategory === "makan") activities.add("keluarga");
+    else activities.add(atmospheres.has("work-friendly") ? "kerja" : "makan");
   }
 
   return {
@@ -559,37 +709,76 @@ function inferTags(row, area, priceMax) {
   };
 }
 
-function buildDescription(row, area, atmospheres, rating, reviewCount) {
+function buildDescription(row, area, atmospheres, rating, reviewCount, appCategory = "cafe") {
   const rawDesc = String(row.descriptions || "").trim();
   if (rawDesc.length >= 20) return rawDesc;
 
-  const vibe = atmospheres.includes("work-friendly")
-    ? "nyaman untuk kerja maupun nugas"
-    : atmospheres.includes("instagramable")
-    ? "suasana estetik dan santai untuk nongkrong"
-    : "tempat ngopi santai bersama teman";
+  let vibe;
+  if (appCategory === "wisata") {
+    vibe = "destinasi wisata populer dengan suasana asri dan spot foto menarik";
+  } else if (appCategory === "rekreasi") {
+    vibe = "tempat rekreasi seru untuk keluarga dan akhir pekan";
+  } else if (appCategory === "makan") {
+    vibe = "pilihan kuliner lezat untuk makan bareng keluarga maupun teman";
+  } else if (appCategory === "nongkrong") {
+    vibe = "spot nongkrong santai dengan suasana hangat dan ramah kantong";
+  } else if (atmospheres.includes("work-friendly")) {
+    vibe = "nyaman untuk kerja maupun nugas";
+  } else if (atmospheres.includes("instagramable")) {
+    vibe = "suasana estetik dan santai untuk nongkrong";
+  } else {
+    vibe = "tempat ngopi santai bersama teman";
+  }
 
   const ratingInfo =
     rating > 0 && reviewCount > 0
       ? ` Memiliki rating ${rating.toFixed(1)} dari ${reviewCount.toLocaleString("id-ID")} ulasan di Google Maps.`
       : "";
 
-  const catLabel = String(row.category || "Cafe").trim();
-  return `${catLabel} di kawasan ${area}, Semarang — ${vibe}.${ratingInfo}`;
+  const catLabel = String(row.category || "Tempat").trim();
+  const regionLabel = /ungaran|bandungan|ambarawa|kendal|demak|sekitarnya/i.test(area)
+    ? area
+    : `${area}, Semarang`;
+  return `${catLabel} di kawasan ${regionLabel} — ${vibe}.${ratingInfo}`;
 }
 
-function buildMenu(priceMin, priceMax, title) {
+function buildMenu(priceMin, priceMax, title, appCategory = "cafe") {
   const isWarkop = /warkop|angkringan|warung kopi/i.test(title);
-  const p1 = Math.max(8_000, Math.round(priceMin / 1000) * 1000);
+  const p1 = Math.max(5_000, Math.round(priceMin / 1000) * 1000);
   const pMid = Math.max(p1 + 3_000, Math.round(((priceMin + priceMax) / 2) / 1000) * 1000);
   const pHigh = Math.max(pMid + 5_000, Math.round(priceMax / 1000) * 1000);
 
-  if (isWarkop) {
+  if (appCategory === "wisata") {
     return [
-      { name: "Kopi Tubruk / Susu", price: p1, group: "Kopi" },
-      { name: "Es Teh / Jeruk", price: Math.max(5_000, p1 - 3_000), group: "Non-Kopi" },
-      { name: "Mie Goreng / Rebus Telur", price: pMid, group: "Makanan" },
-      { name: "Pisang Bakar Cokelat Keju", price: pHigh, group: "Camilan" },
+      { name: "Tiket Masuk Reguler", price: p1, group: "Tiket" },
+      { name: "Tiket Akhir Pekan / Spot Foto", price: pMid, group: "Tiket" },
+      { name: "Minuman & Camilan Area Wisata", price: Math.max(10_000, p1), group: "Kuliner" },
+    ];
+  }
+
+  if (appCategory === "rekreasi") {
+    return [
+      { name: "Tiket Masuk / Akses Utama", price: p1, group: "Tiket" },
+      { name: "Paket Wahana / Aktivitas", price: pHigh, group: "Wahana" },
+      { name: "Minuman Segar & Snack", price: pMid, group: "Kantin" },
+    ];
+  }
+
+  if (appCategory === "makan") {
+    return [
+      { name: "Menu Spesial Utama", price: pMid, group: "Makanan Utama" },
+      { name: "Paket Lauk & Nasi", price: pHigh, group: "Paket" },
+      { name: "Menu Pendamping / Gorengan", price: p1, group: "Pendamping" },
+      { name: "Es Teh / Jeruk Segar", price: Math.max(6_000, Math.round(p1 * 0.5 / 1000) * 1000), group: "Minuman" },
+    ];
+  }
+
+  if (isWarkop || appCategory === "nongkrong") {
+    return [
+      { name: "Kopi Susu / Wedang Hangat", price: p1, group: "Minuman" },
+      { name: "Es Teh / Minuman Segar", price: Math.max(5_000, p1 - 3_000), group: "Non-Kopi" },
+      { name: "Mie Goreng / Menu Hangat", price: pMid, group: "Makanan" },
+      { name: "Snack Sharing / Bakaran", price: pHigh, group: "Camilan" },
     ];
   }
 
@@ -632,6 +821,144 @@ function computeCrowdLevel(seedKey, reviewCount) {
   return bucket === 0 ? "low" : bucket === 1 ? "medium" : "high";
 }
 
+function buildCandidateFromRow(row, appCategory, nowIso) {
+  const title = String(row.title || "").trim();
+  const lat = Number(row.latitude);
+  const lng = Number(row.longitude);
+  const status = String(row.status || "");
+  const primaryCat = String(row.category || "");
+  const pid = String(row.place_id || "").trim();
+
+  const completeAddrObj = safeJsonParse(row.complete_address);
+  const address = cleanAddress(row.address, completeAddrObj);
+  const area = detectArea(address, completeAddrObj, title, lat, lng);
+  const { priceMin, priceMax, budgetLevel } = parsePriceRange(row.price_range, title, primaryCat, area, appCategory);
+  const { parsed: parsedHours, hours: openHours } = parseOpenHours(row.open_hours, status);
+  const ratingRaw = Number(row.review_rating);
+  const rating = Number.isFinite(ratingRaw) ? Math.min(5, Math.max(0, Math.round(ratingRaw * 10) / 10)) : 0;
+  const reviewCountRaw = Number(row.review_count);
+  const reviewCount = Number.isFinite(reviewCountRaw) && reviewCountRaw > 0 ? Math.round(reviewCountRaw) : 0;
+
+  const seedKey = pid || `${title}|${lat}|${lng}`;
+  const { images, hasRealPhoto } = parseImages(row.images, row.thumbnail, seedKey);
+  const { atmospheres, facilities, activities } = inferTags(row, area, priceMax, appCategory);
+  const description = buildDescription(row, area, atmospheres, rating, reviewCount, appCategory);
+  const menu = buildMenu(priceMin, priceMax, title, appCategory);
+  const phone = cleanPhone(row.phone);
+  const website = cleanHttpUrl(row.website);
+  const googleMapsUrl = cleanGoogleMapsUrl(row.link);
+
+  const slug = slugify(title).slice(0, 32) || appCategory;
+  const id = `p-smg-${slug}-${sha1Hex(seedKey).slice(0, 6)}`;
+
+  const qualityScore =
+    (hasRealPhoto ? 1000 : 0) +
+    (parsedHours ? 250 : 0) +
+    Math.min(500, reviewCount) +
+    rating * 40 +
+    (phone ? 20 : 0) +
+    (website ? 20 : 0);
+
+  const place = {
+    id,
+    name: title,
+    category: appCategory,
+    description,
+    address,
+    area,
+    coords: { lat: round6(lat), lng: round6(lng) },
+    priceMin,
+    priceMax,
+    budgetLevel,
+    atmospheres,
+    facilities,
+    activities,
+    crowdLevel: computeCrowdLevel(seedKey, reviewCount),
+    crowdUpdatedAt: nowIso,
+    rating,
+    reviewCount,
+    openHours,
+    images,
+    menu,
+    menuUpdatedAt: nowIso,
+    verification: "verified",
+    verifiedAt: nowIso,
+    ...(phone ? { phone } : {}),
+    ...(website ? { website } : {}),
+    ...(googleMapsUrl ? { googleMapsUrl } : {}),
+  };
+
+  return {
+    place,
+    qualityScore,
+    hasRealPhoto,
+    parsedHours,
+    hasPhone: Boolean(phone),
+    hasWebsite: Boolean(website),
+    isTembalangBucket: area === "Tembalang" || area === "Banyumanik",
+    pid,
+    coordKey: `${normalizeName(title)}|${lat.toFixed(3)},${lng.toFixed(3)}`,
+  };
+}
+
+function selectBalancedExpansion(candidates, targetCount) {
+  if (candidates.length <= targetCount) return candidates;
+  const categoryTargets = {
+    makan: 95,
+    nongkrong: 80,
+    wisata: 65,
+    rekreasi: 35,
+    cafe: 65,
+  };
+  const picked = [];
+  const pickedIds = new Set();
+  const areaCounts = new Map();
+
+  const pickWithAreaDiversity = (pool, limit) => {
+    const byArea = new Map();
+    for (const c of pool) {
+      if (pickedIds.has(c.place.id)) continue;
+      const list = byArea.get(c.place.area) || [];
+      list.push(c);
+      byArea.set(c.place.area, list);
+    }
+    for (const list of byArea.values()) {
+      list.sort((a, b) => b.qualityScore - a.qualityScore);
+    }
+    let added = 0;
+    while (added < limit && byArea.size > 0) {
+      const areas = [...byArea.keys()].sort((a, b) => {
+        const diff = (areaCounts.get(a) || 0) - (areaCounts.get(b) || 0);
+        if (diff !== 0) return diff;
+        return byArea.get(b)[0].qualityScore - byArea.get(a)[0].qualityScore;
+      });
+      for (const area of areas) {
+        if (added >= limit) break;
+        const list = byArea.get(area);
+        const next = list.shift();
+        if (next) {
+          picked.push(next);
+          pickedIds.add(next.place.id);
+          areaCounts.set(area, (areaCounts.get(area) || 0) + 1);
+          added++;
+        }
+        if (list.length === 0) byArea.delete(area);
+      }
+    }
+  };
+
+  for (const [cat, limit] of Object.entries(categoryTargets)) {
+    const pool = candidates.filter((c) => c.place.category === cat);
+    pickWithAreaDiversity(pool, limit);
+  }
+
+  if (picked.length < targetCount) {
+    pickWithAreaDiversity(candidates, targetCount - picked.length);
+  }
+
+  return picked;
+}
+
 function main() {
   const inputDir = process.argv[2] ? path.resolve(process.argv[2]) : DEFAULT_INPUT_DIR;
   if (!fs.existsSync(inputDir)) {
@@ -650,25 +977,85 @@ function main() {
   }
 
   let rawRowsCount = 0;
-  const rawRows = [];
+  const baselineRows = [];
+  const expansionRows = [];
   for (const f of jsonFiles) {
     const full = path.join(inputDir, f);
     const parsed = JSON.parse(fs.readFileSync(full, "utf-8"));
     if (Array.isArray(parsed)) {
       rawRowsCount += parsed.length;
-      rawRows.push(...parsed);
+      if (BASELINE_CAFE_FILES.has(f)) {
+        baselineRows.push(...parsed);
+      } else {
+        expansionRows.push(...parsed);
+      }
     }
   }
 
-  const seenPlaceIds = new Set();
-  const seenNameCoord = new Set();
-  const candidates = [];
   const nowIso = new Date().toISOString();
+  const baseSeenIds = new Set();
+  const baseSeenCoord = new Set();
+  const baselineCandidates = [];
 
-  for (const row of rawRows) {
+  for (const row of baselineRows) {
     const title = String(row.title || "").trim();
     if (!title) continue;
+    const normTitle = normalizeName(title);
+    if (EXISTING_CURATED_NAMES.has(normTitle)) continue;
 
+    const lat = Number(row.latitude);
+    const lng = Number(row.longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+    if (lat < -7.13 || lat > -6.92 || lng < 110.28 || lng > 110.52) continue;
+
+    const status = String(row.status || "");
+    if (CLOSED_RE.test(status)) continue;
+
+    const primaryCat = String(row.category || "");
+    const allCats = String(row.categories || "");
+    const catHay = `${primaryCat} ${allCats} ${title}`;
+    if (!CAFE_INCLUDE_RE.test(catHay)) continue;
+    if (NON_PLACE_EXCLUDE_RE.test(primaryCat) && !CAFE_INCLUDE_RE.test(primaryCat)) continue;
+
+    const pid = String(row.place_id || "").trim();
+    const coordKey = `${normTitle}|${lat.toFixed(3)},${lng.toFixed(3)}`;
+    if ((pid && baseSeenIds.has(pid)) || baseSeenCoord.has(coordKey)) continue;
+    if (pid) baseSeenIds.add(pid);
+    baseSeenCoord.add(coordKey);
+
+    baselineCandidates.push(buildCandidateFromRow(row, "cafe", nowIso));
+  }
+
+  let selectedBaseline = baselineCandidates;
+  if (baselineCandidates.length > BASELINE_TARGET_COUNT) {
+    const tembalangBucket = baselineCandidates
+      .filter((c) => c.isTembalangBucket)
+      .sort((a, b) => b.qualityScore - a.qualityScore);
+    const kotaBucket = baselineCandidates
+      .filter((c) => !c.isTembalangBucket)
+      .sort((a, b) => b.qualityScore - a.qualityScore);
+
+    const tembalangTarget = Math.min(tembalangBucket.length, 120);
+    const kotaTarget = Math.min(kotaBucket.length, BASELINE_TARGET_COUNT - tembalangTarget);
+    selectedBaseline = [...tembalangBucket.slice(0, tembalangTarget), ...kotaBucket.slice(0, kotaTarget)];
+
+    if (selectedBaseline.length < BASELINE_TARGET_COUNT) {
+      const usedIds = new Set(selectedBaseline.map((c) => c.place.id));
+      const remaining = [...tembalangBucket, ...kotaBucket]
+        .filter((c) => !usedIds.has(c.place.id))
+        .sort((a, b) => b.qualityScore - a.qualityScore);
+      selectedBaseline.push(...remaining.slice(0, BASELINE_TARGET_COUNT - selectedBaseline.length));
+    }
+  }
+
+  const seenPlaceIds = new Set(selectedBaseline.map((c) => c.pid).filter(Boolean));
+  const seenNameCoord = new Set(selectedBaseline.map((c) => c.coordKey));
+  const seenOutputIds = new Set(selectedBaseline.map((c) => c.place.id));
+  const expansionCandidates = [];
+
+  for (const row of expansionRows) {
+    const title = String(row.title || "").trim();
+    if (!title) continue;
     const normTitle = normalizeName(title);
     if (EXISTING_CURATED_NAMES.has(normTitle)) continue;
 
@@ -689,9 +1076,8 @@ function main() {
 
     const primaryCat = String(row.category || "");
     const allCats = String(row.categories || "");
-    const catHay = `${primaryCat} ${allCats} ${title}`;
-    if (!CAFE_INCLUDE_RE.test(catHay)) continue;
-    if (NON_CAFE_EXCLUDE_RE.test(primaryCat) && !CAFE_INCLUDE_RE.test(primaryCat)) continue;
+    const appCategory = classifyCategory(primaryCat, allCats, title);
+    if (!appCategory) continue;
 
     const pid = String(row.place_id || "").trim();
     const coordKey = `${normTitle}|${lat.toFixed(3)},${lng.toFixed(3)}`;
@@ -699,97 +1085,15 @@ function main() {
     if (pid) seenPlaceIds.add(pid);
     seenNameCoord.add(coordKey);
 
-    const completeAddrObj = safeJsonParse(row.complete_address);
-    const address = cleanAddress(row.address, completeAddrObj);
-    const area = detectArea(address, completeAddrObj, title, lat, lng);
-    const { priceMin, priceMax, budgetLevel } = parsePriceRange(row.price_range, title, primaryCat, area);
-    const { parsed: parsedHours, hours: openHours } = parseOpenHours(row.open_hours, status);
-    const ratingRaw = Number(row.review_rating);
-    const rating = Number.isFinite(ratingRaw) ? Math.min(5, Math.max(0, Math.round(ratingRaw * 10) / 10)) : 0;
-    const reviewCountRaw = Number(row.review_count);
-    const reviewCount = Number.isFinite(reviewCountRaw) && reviewCountRaw > 0 ? Math.round(reviewCountRaw) : 0;
-
-    const seedKey = pid || `${title}|${lat}|${lng}`;
-    const { images, hasRealPhoto } = parseImages(row.images, row.thumbnail, seedKey);
-    const { atmospheres, facilities, activities } = inferTags(row, area, priceMax);
-    const description = buildDescription(row, area, atmospheres, rating, reviewCount);
-    const menu = buildMenu(priceMin, priceMax, title);
-    const phone = cleanPhone(row.phone);
-    const website = cleanHttpUrl(row.website);
-    const googleMapsUrl = cleanGoogleMapsUrl(row.link);
-
-    const slug = slugify(title).slice(0, 32) || "cafe";
-    const id = `p-smg-${slug}-${sha1Hex(seedKey).slice(0, 6)}`;
-
-    const qualityScore =
-      (hasRealPhoto ? 1000 : 0) +
-      (parsedHours ? 250 : 0) +
-      Math.min(500, reviewCount) +
-      rating * 40 +
-      (phone ? 20 : 0) +
-      (website ? 20 : 0);
-
-    const place = {
-      id,
-      name: title,
-      category: "cafe",
-      description,
-      address,
-      area,
-      coords: { lat: round6(lat), lng: round6(lng) },
-      priceMin,
-      priceMax,
-      budgetLevel,
-      atmospheres,
-      facilities,
-      activities,
-      crowdLevel: computeCrowdLevel(seedKey, reviewCount),
-      crowdUpdatedAt: nowIso,
-      rating,
-      reviewCount,
-      openHours,
-      images,
-      menu,
-      menuUpdatedAt: nowIso,
-      verification: "verified",
-      verifiedAt: nowIso,
-      ...(phone ? { phone } : {}),
-      ...(website ? { website } : {}),
-      ...(googleMapsUrl ? { googleMapsUrl } : {}),
-    };
-
-    candidates.push({
-      place,
-      qualityScore,
-      hasRealPhoto,
-      parsedHours,
-      hasPhone: Boolean(phone),
-      hasWebsite: Boolean(website),
-      isTembalangBucket: area === "Tembalang" || area === "Banyumanik",
-    });
+    const candidate = buildCandidateFromRow(row, appCategory, nowIso);
+    if (seenOutputIds.has(candidate.place.id)) continue;
+    seenOutputIds.add(candidate.place.id);
+    expansionCandidates.push(candidate);
   }
 
-  let selected = candidates;
-  if (candidates.length > TARGET_COUNT) {
-    const tembalangBucket = candidates
-      .filter((c) => c.isTembalangBucket)
-      .sort((a, b) => b.qualityScore - a.qualityScore);
-    const kotaBucket = candidates
-      .filter((c) => !c.isTembalangBucket)
-      .sort((a, b) => b.qualityScore - a.qualityScore);
-
-    const tembalangTarget = Math.min(tembalangBucket.length, 120);
-    const kotaTarget = Math.min(kotaBucket.length, TARGET_COUNT - tembalangTarget);
-    selected = [...tembalangBucket.slice(0, tembalangTarget), ...kotaBucket.slice(0, kotaTarget)];
-
-    if (selected.length < TARGET_COUNT) {
-      const usedIds = new Set(selected.map((c) => c.place.id));
-      const remaining = [...tembalangBucket, ...kotaBucket]
-        .filter((c) => !usedIds.has(c.place.id))
-        .sort((a, b) => b.qualityScore - a.qualityScore);
-      selected.push(...remaining.slice(0, TARGET_COUNT - selected.length));
-    }
-  }
+  const selectedExpansion = selectBalancedExpansion(expansionCandidates, NEW_TARGET_COUNT);
+  const selected = [...selectedBaseline, ...selectedExpansion];
+  const candidates = [...baselineCandidates, ...expansionCandidates];
 
   // Ensure deterministic unique IDs just in case
   const finalPlaces = selected.map((c) => c.place);
@@ -959,8 +1263,10 @@ function main() {
 
   // Print aggregate stats only (never print scraped place names/addresses/descriptions)
   const areaCounts = new Map();
+  const catCounts = new Map();
   for (const c of selected) {
     areaCounts.set(c.place.area, (areaCounts.get(c.place.area) || 0) + 1);
+    catCounts.set(c.place.category, (catCounts.get(c.place.category) || 0) + 1);
   }
   const withPhoto = selected.filter((c) => c.hasRealPhoto).length;
   const withHours = selected.filter((c) => c.parsedHours).length;
@@ -968,16 +1274,20 @@ function main() {
   const withWebsite = selected.filter((c) => c.hasWebsite).length;
   const n = selected.length || 1;
 
-  console.log("=== Semarang Cafe Import Summary ===");
-  console.log(`Source files       : ${jsonFiles.length}`);
-  console.log(`Raw rows read      : ${rawRowsCount}`);
-  console.log(`Valid unique cafes : ${candidates.length}`);
-  console.log(`Imported cafes     : ${selected.length}`);
-  console.log(`Total DB places    : ${totalDbPlaces}`);
-  console.log(`Real Google photos : ${withPhoto}/${selected.length} (${Math.round((withPhoto / n) * 100)}%)`);
-  console.log(`Parsed open hours  : ${withHours}/${selected.length} (${Math.round((withHours / n) * 100)}%)`);
-  console.log(`With phone         : ${withPhone}/${selected.length} (${Math.round((withPhone / n) * 100)}%)`);
-  console.log(`With website       : ${withWebsite}/${selected.length} (${Math.round((withWebsite / n) * 100)}%)`);
+  console.log("=== Semarang Places Import Summary ===");
+  console.log(`Source files        : ${jsonFiles.length}`);
+  console.log(`Raw rows read       : ${rawRowsCount}`);
+  console.log(`Valid unique places : ${candidates.length} (baseline ${selectedBaseline.length} + new ${selectedExpansion.length})`);
+  console.log(`Imported places     : ${selected.length}`);
+  console.log(`Total DB places     : ${totalDbPlaces}`);
+  console.log(`Real Google photos  : ${withPhoto}/${selected.length} (${Math.round((withPhoto / n) * 100)}%)`);
+  console.log(`Parsed open hours   : ${withHours}/${selected.length} (${Math.round((withHours / n) * 100)}%)`);
+  console.log(`With phone          : ${withPhone}/${selected.length} (${Math.round((withPhone / n) * 100)}%)`);
+  console.log(`With website        : ${withWebsite}/${selected.length} (${Math.round((withWebsite / n) * 100)}%)`);
+  console.log("Category distribution:");
+  for (const [cat, count] of [...catCounts.entries()].sort((a, b) => b[1] - a[1])) {
+    console.log(`  - ${cat}: ${count}`);
+  }
   console.log("Area distribution:");
   for (const [area, count] of [...areaCounts.entries()].sort((a, b) => b[1] - a[1])) {
     console.log(`  - ${area}: ${count}`);
